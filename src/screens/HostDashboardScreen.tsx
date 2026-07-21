@@ -8,9 +8,36 @@ import {
   Dimensions,
 } from 'react-native';
 import { SpeakerDevice, PlaybackState } from '../services/MultiRoomAudioService';
-import { PlayIcon, PauseIcon, NextIcon, PreviousIcon, QueueIcon, SettingsIcon, DiagnosticsIcon } from '../components/Icons';
+import {
+  PlayIcon,
+  PauseIcon,
+  NextIcon,
+  PreviousIcon,
+  QueueIcon,
+  SettingsIcon,
+  DiagnosticsIcon,
+  RewindIcon,
+  FastForwardIcon,
+  ThemeToggleIcon,
+} from '../components/Icons';
 
 const { width } = Dimensions.get('window');
+
+// Utility to encode IP Address to 6-7 letter Room Code
+const ipToRoomCode = (ip: string): string => {
+  if (!ip) return '...';
+  const parts = ip.split('.');
+  if (parts.length !== 4) return '...';
+  try {
+    let value = 0;
+    for (const part of parts) {
+      value = (value * 256) + parseInt(part, 10);
+    }
+    return value.toString(36).toUpperCase();
+  } catch (e) {
+    return '...';
+  }
+};
 
 interface HostDashboardScreenProps {
   hostIp: string;
@@ -25,6 +52,10 @@ interface HostDashboardScreenProps {
   onOpenQueue: () => void;
   onOpenSettings: () => void;
   onOpenDiagnostics: () => void;
+  onSetSpeakerVolume: (id: string, volume: number) => void;
+  onManualSync: () => void;
+  theme: any;
+  toggleTheme: () => void;
 }
 
 export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
@@ -40,7 +71,13 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
   onOpenQueue,
   onOpenSettings,
   onOpenDiagnostics,
+  onSetSpeakerVolume,
+  onManualSync,
+  theme,
+  toggleTheme,
 }) => {
+  const styles = getStyles(theme);
+
   const formatTime = (ms: number) => {
     const totalSecs = Math.floor(ms / 1000);
     const mins = Math.floor(totalSecs / 60);
@@ -51,13 +88,13 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
   const getSyncBadgeColor = (state: string) => {
     switch (state) {
       case 'Excellent':
-        return '#00E676'; // Vibrant green
+        return '#00E676';
       case 'Good':
-        return '#29B6F6'; // Sky blue
+        return '#29B6F6';
       case 'Adjusting':
-        return '#FFCA28'; // Warm yellow
+        return '#FFCA28';
       default:
-        return '#EF5350'; // Coral red
+        return '#EF5350';
     }
   };
 
@@ -74,17 +111,40 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>Host Panel</Text>
-          <Text style={styles.ipText}>IP: {hostIp || 'Initializing...'}</Text>
+          <View style={styles.roomCodeBadge}>
+            <Text style={styles.roomCodeLabel}>ROOM CODE: </Text>
+            <Text style={styles.roomCodeText}>{ipToRoomCode(hostIp)}</Text>
+          </View>
         </View>
-        <TouchableOpacity style={styles.stopButton} onPress={onStopHost}>
-          <Text style={styles.stopButtonText}>Stop</Text>
-        </TouchableOpacity>
+        <View style={styles.headerRight}>
+          <TouchableOpacity style={styles.themeToggle} onPress={toggleTheme} activeOpacity={0.7}>
+            <ThemeToggleIcon isLight={theme.statusBar === 'dark-content'} color={theme.text} size={18} />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.stopButton} onPress={onStopHost}>
+            <Text style={styles.stopButtonText}>Stop</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Media Player Card */}
       <View style={styles.playerCard}>
         <View style={styles.artworkPlaceholder}>
-          <Text style={styles.artworkNote}>🔊 STREAMING</Text>
+          <View style={styles.artworkRing1}>
+            <View style={styles.artworkRing2}>
+              <View style={styles.artworkRing3}>
+                <View style={styles.speakerIconContainer}>
+                  {/* Custom Speaker Shape */}
+                  <View style={[styles.speakerBase, { backgroundColor: theme.text }]} />
+                  <View style={[styles.speakerCone, { borderRightColor: theme.text }]} />
+                  <View style={[styles.soundWave, { height: 12, opacity: 0.9, backgroundColor: theme.accent }]} />
+                  <View style={[styles.soundWave, { height: 18, opacity: 0.6, backgroundColor: theme.accent }]} />
+                  <View style={[styles.soundWave, { height: 24, opacity: 0.3, backgroundColor: theme.accent }]} />
+                </View>
+              </View>
+            </View>
+          </View>
+          <Text style={styles.artworkTitle}>Streaming Active</Text>
+          <Text style={styles.artworkSubtitle}>SoundSeeder Sync Protocol</Text>
         </View>
 
         <Text style={styles.trackName} numberOfLines={1}>
@@ -107,10 +167,20 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
 
         {/* Control Buttons */}
         <View style={styles.controls}>
+          {/* Skip Previous Track */}
           <TouchableOpacity style={styles.controlButton} onPress={onPrevious}>
-            <PreviousIcon color="#ffffff" size={18} />
+            <PreviousIcon color={theme.text} size={16} />
           </TouchableOpacity>
 
+          {/* Seek Backward 10s */}
+          <TouchableOpacity
+            style={styles.controlButton}
+            onPress={() => onSeek(Math.max(0, playbackState.positionMs - 10000))}
+          >
+            <RewindIcon color={theme.text} size={16} />
+          </TouchableOpacity>
+
+          {/* Play / Pause Toggle */}
           <TouchableOpacity
             style={[styles.controlButton, styles.playButton]}
             onPress={onPlayPause}
@@ -122,8 +192,17 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
             )}
           </TouchableOpacity>
 
+          {/* Seek Forward 10s */}
+          <TouchableOpacity
+            style={styles.controlButton}
+            onPress={() => onSeek(Math.min(playbackState.durationMs, playbackState.positionMs + 10000))}
+          >
+            <FastForwardIcon color={theme.text} size={16} />
+          </TouchableOpacity>
+
+          {/* Skip Next Track */}
           <TouchableOpacity style={styles.controlButton} onPress={onNext}>
-            <NextIcon color="#ffffff" size={18} />
+            <NextIcon color={theme.text} size={16} />
           </TouchableOpacity>
         </View>
       </View>
@@ -132,21 +211,21 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       <View style={styles.tabsContainer}>
         <TouchableOpacity style={styles.tabButton} onPress={onOpenQueue}>
           <View style={styles.tabIconContainer}>
-            <QueueIcon color="#a0a0ab" size={18} />
+            <QueueIcon color={theme.subText} size={18} />
           </View>
           <Text style={styles.tabText}>Queue</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.tabButton} onPress={onOpenSettings}>
           <View style={styles.tabIconContainer}>
-            <SettingsIcon color="#a0a0ab" size={18} />
+            <SettingsIcon color={theme.subText} size={18} />
           </View>
           <Text style={styles.tabText}>Settings</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.tabButton} onPress={onOpenDiagnostics}>
           <View style={styles.tabIconContainer}>
-            <DiagnosticsIcon color="#a0a0ab" size={18} />
+            <DiagnosticsIcon color={theme.subText} size={18} />
           </View>
           <Text style={styles.tabText}>Diagnostics</Text>
         </TouchableOpacity>
@@ -157,6 +236,11 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
         <Text style={styles.speakersSectionTitle}>
           Speakers ({speakers.length})
         </Text>
+        {speakers.length > 0 && (
+          <TouchableOpacity style={styles.resyncButton} onPress={onManualSync}>
+            <Text style={styles.resyncButtonText}>🔄 Force Resync</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Connected Speakers List */}
@@ -164,30 +248,56 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
         data={speakers}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <View style={styles.speakerRow}>
-            <View style={styles.speakerInfo}>
-              <Text style={styles.speakerName}>{item.name}</Text>
-              <Text style={styles.speakerDetails}>
-                IP: {item.ip}  •  RTT: {item.latencyMs}ms  •  Drift: {item.driftMs}ms
-              </Text>
-            </View>
-
-            <View style={styles.speakerRight}>
-              <View
-                style={[
-                  styles.syncBadge,
-                  { backgroundColor: getSyncBadgeColor(item.syncState) },
-                ]}
-              >
-                <Text style={styles.syncBadgeText}>{item.syncState}</Text>
+          <View style={styles.speakerCard}>
+            <View style={styles.speakerMainRow}>
+              <View style={styles.speakerInfo}>
+                <Text style={styles.speakerName}>{item.name}</Text>
+                <Text style={styles.speakerDetails}>
+                  IP: {item.ip}  •  RTT: {item.latencyMs}ms  •  Drift: {item.driftMs}ms
+                </Text>
               </View>
 
-              <TouchableOpacity
-                onPress={() => onRemoveSpeaker(item.id)}
-                style={styles.disconnectBtn}
-              >
-                <Text style={styles.disconnectBtnText}>✕</Text>
-              </TouchableOpacity>
+              <View style={styles.speakerRight}>
+                <View
+                  style={[
+                    styles.syncBadge,
+                    { backgroundColor: getSyncBadgeColor(item.syncState) },
+                  ]}
+                >
+                  <Text style={styles.syncBadgeText}>{item.syncState}</Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => onRemoveSpeaker(item.id)}
+                  style={styles.disconnectBtn}
+                >
+                  <Text style={styles.disconnectBtnText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Individual Volume Control */}
+            <View style={styles.speakerVolumeRow}>
+              <Text style={styles.volumeLabel}>
+                Vol: {Math.round((item.volume ?? 1.0) * 100)}%
+              </Text>
+              <View style={styles.volumeButtons}>
+                <TouchableOpacity
+                  style={styles.volBtn}
+                  onPress={() => onSetSpeakerVolume(item.id, Math.max(0, (item.volume ?? 1.0) - 0.1))}
+                >
+                  <Text style={styles.volBtnText}>-</Text>
+                </TouchableOpacity>
+                <View style={styles.volBarBg}>
+                  <View style={[styles.volBarFill, { width: `${(item.volume ?? 1.0) * 100}%` }]} />
+                </View>
+                <TouchableOpacity
+                  style={styles.volBtn}
+                  onPress={() => onSetSpeakerVolume(item.id, Math.min(1.0, (item.volume ?? 1.0) + 0.1))}
+                >
+                  <Text style={styles.volBtnText}>+</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
         )}
@@ -195,264 +305,465 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>No Speakers Connected</Text>
             <Text style={styles.emptySubtitle}>
-              Speakers will see your session "{hostIp}" automatically.
+              Joiners can type Room Code "{ipToRoomCode(hostIp)}" to link up.
             </Text>
           </View>
         }
         contentContainerStyle={styles.listContent}
       />
+
+      {/* Developer Badge Footer */}
+      <View style={styles.devFooter}>
+        <Text style={styles.devText}>Developed by </Text>
+        <Text style={styles.devName}>Afzal Ali </Text>
+        <Text style={styles.devGithub}>(@afzalio)</Text>
+      </View>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0c',
-    paddingTop: 12,
-  },
-  neonBlob: {
-    position: 'absolute',
-    top: '20%',
-    right: '-20%',
-    width: 250,
-    height: 250,
-    borderRadius: 125,
-    backgroundColor: 'rgba(138, 43, 226, 0.12)',
-    blurRadius: 50,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    marginBottom: 20,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  ipText: {
-    fontSize: 14,
-    color: '#8A2BE2',
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  stopButton: {
-    backgroundColor: 'rgba(239, 83, 80, 0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(239, 83, 80, 0.4)',
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-  },
-  stopButtonText: {
-    color: '#EF5350',
-    fontWeight: 'bold',
-    fontSize: 13,
-  },
-  playerCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 24,
-    marginHorizontal: 24,
-    padding: 24,
-    alignItems: 'center',
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  artworkPlaceholder: {
-    width: width * 0.4,
-    height: width * 0.4,
-    borderRadius: 16,
-    backgroundColor: 'rgba(138, 43, 226, 0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(138, 43, 226, 0.3)',
-  },
-  artworkNote: {
-    color: '#8A2BE2',
-    fontWeight: 'bold',
-    fontSize: 14,
-    letterSpacing: 2,
-  },
-  trackName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  artistName: {
-    fontSize: 14,
-    color: '#888899',
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  progressContainer: {
-    width: '100%',
-    marginBottom: 24,
-  },
-  progressBarBg: {
-    height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 2,
-    width: '100%',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: '#8A2BE2',
-    borderRadius: 2,
-  },
-  timeLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 8,
-  },
-  timeText: {
-    color: '#6e6e7a',
-    fontSize: 12,
-  },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 32,
-  },
-  controlButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  playButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#8A2BE2',
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  controlIcon: {
-    fontSize: 20,
-    color: '#ffffff',
-  },
-  playIcon: {
-    fontSize: 24,
-    marginLeft: 2,
-  },
-  tabsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: 'rgba(255, 255, 255, 0.02)',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.06)',
-    paddingVertical: 12,
-    marginBottom: 20,
-  },
-  tabButton: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  tabIconContainer: {
-    marginBottom: 6,
-    height: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  tabText: {
-    fontSize: 12,
-    color: '#a0a0ab',
-    fontWeight: '600',
-  },
-  speakersHeader: {
-    paddingHorizontal: 24,
-    marginBottom: 12,
-  },
-  speakersSectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#ffffff',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  listContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  speakerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  speakerInfo: {
-    flex: 1,
-  },
-  speakerName: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  speakerDetails: {
-    fontSize: 12,
-    color: '#6e6e7a',
-    marginTop: 4,
-  },
-  speakerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  syncBadge: {
-    borderRadius: 6,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  syncBadgeText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#000000',
-  },
-  disconnectBtn: {
-    padding: 8,
-  },
-  disconnectBtnText: {
-    color: '#EF5350',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#6e6e7a',
-  },
-  emptySubtitle: {
-    fontSize: 12,
-    color: '#4e4e5a',
-    textAlign: 'center',
-    marginTop: 6,
-    paddingHorizontal: 20,
-  },
-});
+const getStyles = (theme: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+      paddingTop: 12,
+    },
+    neonBlob: {
+      position: 'absolute',
+      top: '20%',
+      right: '-25%',
+      width: 250,
+      height: 250,
+      borderRadius: 125,
+      backgroundColor: theme.blob1,
+      blurRadius: 50,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      marginBottom: 20,
+    },
+    headerTitle: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.text,
+    },
+    headerRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    themeToggle: {
+      padding: 8,
+      borderRadius: 8,
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    roomCodeBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 230, 118, 0.05)' : 'rgba(0, 230, 118, 0.08)',
+      borderRadius: 6,
+      paddingVertical: 3,
+      paddingHorizontal: 8,
+      borderWidth: 1,
+      borderColor: theme.statusBar === 'dark-content' ? 'rgba(0, 230, 118, 0.15)' : 'rgba(0, 230, 118, 0.25)',
+      marginTop: 4,
+    },
+    roomCodeLabel: {
+      fontSize: 10,
+      color: theme.subText,
+      fontWeight: 'bold',
+    },
+    roomCodeText: {
+      fontSize: 12,
+      color: '#00E676', // Green accent
+      fontWeight: '900',
+      letterSpacing: 0.5,
+    },
+    stopButton: {
+      backgroundColor: 'rgba(239, 83, 80, 0.15)',
+      borderWidth: 1,
+      borderColor: 'rgba(239, 83, 80, 0.3)',
+      borderRadius: 8,
+      paddingVertical: 6,
+      paddingHorizontal: 16,
+    },
+    stopButtonText: {
+      color: '#EF5350',
+      fontWeight: 'bold',
+      fontSize: 13,
+    },
+    playerCard: {
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      borderRadius: 24,
+      marginHorizontal: 24,
+      padding: 24,
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.2,
+      shadowRadius: 24,
+      elevation: 6,
+      marginBottom: 16,
+    },
+    artworkPlaceholder: {
+      width: '100%',
+      height: 160,
+      borderRadius: 20,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 20,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    artworkRing1: {
+      width: 96,
+      height: 96,
+      borderRadius: 48,
+      backgroundColor: 'rgba(138, 43, 226, 0.03)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: 'rgba(138, 43, 226, 0.1)',
+    },
+    artworkRing2: {
+      width: 80,
+      height: 80,
+      borderRadius: 40,
+      backgroundColor: 'rgba(138, 43, 226, 0.05)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: 'rgba(138, 43, 226, 0.15)',
+    },
+    artworkRing3: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      backgroundColor: 'rgba(138, 43, 226, 0.12)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1.5,
+      borderColor: theme.accent,
+      shadowColor: theme.accent,
+      shadowOffset: { width: 0, height: 0 },
+      shadowOpacity: 0.6,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    speakerIconContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      marginLeft: -3,
+    },
+    speakerBase: {
+      width: 6,
+      height: 10,
+      borderRadius: 1,
+    },
+    speakerCone: {
+      width: 0,
+      height: 0,
+      borderStyle: 'solid',
+      borderRightWidth: 8,
+      borderTopWidth: 8,
+      borderBottomWidth: 8,
+      borderTopColor: 'transparent',
+      borderBottomColor: 'transparent',
+    },
+    soundWave: {
+      width: 2.2,
+      borderRadius: 1.1,
+      marginLeft: 1.5,
+    },
+    artworkTitle: {
+      color: theme.text,
+      fontSize: 12,
+      fontWeight: 'bold',
+      textTransform: 'uppercase',
+      letterSpacing: 2,
+      marginTop: 12,
+    },
+    artworkSubtitle: {
+      color: theme.subText,
+      fontSize: 10,
+      marginTop: 4,
+      fontWeight: '500',
+      opacity: 0.8,
+    },
+    trackName: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.text,
+      textAlign: 'center',
+      marginBottom: 6,
+      paddingHorizontal: 12,
+    },
+    artistName: {
+      fontSize: 14,
+      color: theme.subText,
+      textAlign: 'center',
+      marginBottom: 24,
+    },
+    progressContainer: {
+      width: '100%',
+      marginBottom: 24,
+    },
+    progressBarBg: {
+      height: 4,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)',
+      borderRadius: 2,
+      width: '100%',
+      overflow: 'hidden',
+    },
+    progressBarFill: {
+      height: '100%',
+      backgroundColor: theme.accent,
+      borderRadius: 2,
+    },
+    timeLabels: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 8,
+    },
+    timeText: {
+      color: theme.subText,
+      fontSize: 11,
+      opacity: 0.8,
+    },
+    controls: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 16,
+    },
+    controlButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: theme.cardBg,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    playButton: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: theme.accent,
+      borderColor: 'rgba(255, 255, 255, 0.15)',
+    },
+    tabsContainer: {
+      flexDirection: 'row',
+      justifyContent: 'space-around',
+      backgroundColor: theme.cardBg,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: theme.cardBorder,
+      paddingVertical: 12,
+      marginBottom: 20,
+    },
+    tabButton: {
+      alignItems: 'center',
+      flex: 1,
+    },
+    tabIconContainer: {
+      marginBottom: 6,
+      height: 20,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    tabText: {
+      fontSize: 12,
+      color: theme.subText,
+      fontWeight: '600',
+    },
+    speakersHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 24,
+      marginBottom: 12,
+    },
+    speakersSectionTitle: {
+      fontSize: 15,
+      fontWeight: 'bold',
+      color: theme.text,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    resyncButton: {
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.05)' : 'rgba(138, 43, 226, 0.1)',
+      borderWidth: 1,
+      borderColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.15)' : 'rgba(138, 43, 226, 0.3)',
+      borderRadius: 6,
+      paddingVertical: 4,
+      paddingHorizontal: 10,
+    },
+    resyncButtonText: {
+      color: theme.accentText,
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+    listContent: {
+      paddingHorizontal: 24,
+      paddingBottom: 48,
+      gap: 12,
+    },
+    speakerCard: {
+      backgroundColor: theme.cardBg,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      padding: 16,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    speakerMainRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: theme.divider,
+      paddingBottom: 12,
+    },
+    speakerInfo: {
+      flex: 1,
+    },
+    speakerName: {
+      fontSize: 15,
+      fontWeight: 'bold',
+      color: theme.text,
+    },
+    speakerDetails: {
+      fontSize: 11,
+      color: theme.subText,
+      marginTop: 4,
+      opacity: 0.8,
+    },
+    speakerRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    syncBadge: {
+      borderRadius: 6,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+    },
+    syncBadgeText: {
+      fontSize: 9,
+      fontWeight: 'bold',
+      color: '#000000',
+    },
+    disconnectBtn: {
+      padding: 6,
+    },
+    disconnectBtnText: {
+      color: '#EF5350',
+      fontSize: 14,
+      fontWeight: 'bold',
+    },
+    speakerVolumeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
+    volumeLabel: {
+      fontSize: 12,
+      color: theme.subText,
+      fontWeight: '600',
+      width: 60,
+    },
+    volumeButtons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flex: 1,
+      justifyContent: 'flex-end',
+      gap: 8,
+    },
+    volBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.06)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    volBtnText: {
+      color: theme.text,
+      fontSize: 14,
+      fontWeight: 'bold',
+    },
+    volBarBg: {
+      flex: 1,
+      height: 4,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.06)',
+      borderRadius: 2,
+      maxWidth: 120,
+      overflow: 'hidden',
+    },
+    volBarFill: {
+      height: '100%',
+      backgroundColor: '#00E676',
+    },
+    emptyContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 40,
+    },
+    emptyTitle: {
+      fontSize: 15,
+      fontWeight: 'bold',
+      color: theme.subText,
+    },
+    emptySubtitle: {
+      fontSize: 12,
+      color: theme.subText,
+      textAlign: 'center',
+      marginTop: 6,
+      paddingHorizontal: 20,
+      opacity: 0.8,
+    },
+    devFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
+      borderTopWidth: 1,
+      borderTopColor: theme.cardBorder,
+    },
+    devText: {
+      fontSize: 10,
+      color: theme.subText,
+      opacity: 0.7,
+    },
+    devName: {
+      fontSize: 10,
+      color: theme.text,
+      fontWeight: 'bold',
+    },
+    devGithub: {
+      fontSize: 9,
+      color: theme.accent,
+      fontWeight: 'bold',
+    },
+  });

@@ -202,4 +202,21 @@ class TcpControlClient(
             }
         }
     }
+
+    fun triggerRapidSync() {
+        syncScheduler?.submit {
+            var syncCount = 0
+            val rapidSyncTask = object : Runnable {
+                override fun run() {
+                    if (!isConnected) return
+                    sendSyncRequest()
+                    syncCount++
+                    if (syncCount < 10) {
+                        syncScheduler?.schedule(this, 150, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    }
+                }
+            }
+            syncScheduler?.schedule(rapidSyncTask, 0, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }
+    }
 }

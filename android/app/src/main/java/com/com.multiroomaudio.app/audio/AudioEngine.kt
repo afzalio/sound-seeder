@@ -55,6 +55,7 @@ class AudioEngine(
     private var streamEpoch = 1
     
     // Playback state synchronization variables
+    private var currentSeekPositionUs: Long = 0
     private val isPlaying = AtomicBoolean(false)
     private var localPlayStartNanos: Long = -1
     private var playbackThread: Thread? = null
@@ -66,6 +67,7 @@ class AudioEngine(
     // Host list of speakers
     private val connectedSpeakers = Collections.synchronizedList(mutableListOf<TcpControlServer.ConnectedSpeaker>())
     private val speakerDiagnostics = ConcurrentHashMap<String, JSONObject>()
+    private val speakerVolumes = ConcurrentHashMap<String, Double>()
 
     // Diagnostics thread runner
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -266,6 +268,7 @@ class AudioEngine(
         nextDecodeSequence = 0
         totalDecodedFrames = 0
         jitterBuffer.reset()
+        currentSeekPositionUs = 0
         
         // 1. Immediately negotiate fixed format with Speakers and initialize local player
         val targetSampleRate = 48000
@@ -299,11 +302,12 @@ class AudioEngine(
                 var offset = 0
                 val totalLength = pcmChunk.size
                 
-                // Calculate base presentation time
+                // Calculate base presentation time offset relative to the seek position
+                val relativeTimeUs = presentationTimeUs - currentSeekPositionUs
                 val basePresentationTimeNanos = if (localPlayStartNanos != -1L) {
-                    localPlayStartNanos + (presentationTimeUs * 1000L)
+                    localPlayStartNanos + (relativeTimeUs * 1000L)
                 } else {
-                    (presentationTimeUs * 1000L)
+                    (relativeTimeUs * 1000L)
                 }
                 
                 while (offset < totalLength) {
@@ -392,6 +396,7 @@ class AudioEngine(
         streamEpoch++
         nextDecodeSequence = 0
         jitterBuffer.reset()
+        currentSeekPositionUs = positionMs.toLong() * 1000L
 
         val safetyBufferNanos = bufferSizeMs * 1_000_000L
         val scheduledResume = System.nanoTime() + safetyBufferNanos
@@ -481,6 +486,15 @@ class AudioEngine(
                 localPlayStartNanos = localStartTime
                 startPlaybackThread(localStartTime)
             }
+            "SET_VOLUME" -> {
+                val vol = params.getDouble("volume")
+                setVolume(vol)
+            }
+            "FORCE_RESYNC" -> {
+                Log.d(TAG, "Speaker received FORCE_RESYNC. Resetting clock.")
+                clockSynchronizer.reset()
+                tcpClient?.triggerRapidSync()
+            }
         }
     }
 
@@ -489,6 +503,34 @@ class AudioEngine(
     private fun initPlayer(sampleRate: Int, channels: Int) {
         cleanupPlayer()
         audioTrackPlayer = AudioTrackPlayer(sampleRate, channels)
+    }
+
+    fun setSpeakerVolume(clientId: String, volume: Double) {
+        if (role != "Host") return
+        speakerVolumes[clientId] = volume
+        val volMsg = JSONObject().apply {
+            put("type", "SET_VOLUME")
+            put("volume", volume)
+            put("streamEpoch", streamEpoch)
+        }
+        tcpServer?.sendToClient(clientId, volMsg)
+        reportSpeakerList()
+    }
+
+    fun triggerManualSync() {
+        if (role != "Host") return
+        Log.d(TAG, "Host triggered manual resynchronization")
+        
+        val resyncMsg = JSONObject().apply {
+            put("type", "FORCE_RESYNC")
+            put("streamEpoch", streamEpoch)
+        }
+        tcpServer?.broadcast(resyncMsg)
+        
+        val currentPos = audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+        mainHandler.postDelayed({
+            seek(currentPos.toInt())
+        }, 600)
     }
 
     private fun cleanupPlayer() {
@@ -697,6 +739,7 @@ class AudioEngine(
                 put("ip", spk.ip)
                 put("latencyMs", diag?.optInt("rttMs", 0) ?: 0)
                 put("bufferDepthMs", diag?.optInt("bufferDepthMs", 0) ?: 0)
+                put("volume", speakerVolumes[spk.clientId] ?: 1.0)
                 
                 val drift = diag?.optInt("driftMs", 0) ?: 0
                 put("driftMs", drift)

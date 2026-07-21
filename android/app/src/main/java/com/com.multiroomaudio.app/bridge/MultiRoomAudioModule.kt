@@ -337,4 +337,24 @@ class MultiRoomAudioModule(private val reactContext: ReactApplicationContext) :
             promise.reject("SET_VOLUME_FAILED", e.message, e)
         }
     }
+
+    @ReactMethod
+    fun setSpeakerVolume(clientId: String, volume: Double, promise: Promise) {
+        try {
+            audioEngine?.setSpeakerVolume(clientId, volume)
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("SET_SPEAKER_VOLUME_FAILED", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun triggerManualSync(promise: Promise) {
+        try {
+            audioEngine?.triggerManualSync()
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("MANUAL_SYNC_FAILED", e.message, e)
+        }
+    }
 }

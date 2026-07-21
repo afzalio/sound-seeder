@@ -40,6 +40,28 @@ function App() {
   const [deviceName, setDeviceName] = useState('Android Device');
   const [bufferSizeMs, setBufferSizeMs] = useState(500); // 500ms balanced default
   const [allowLocalPlayback, setAllowLocalPlayback] = useState(true);
+  const [isLightTheme, setIsLightTheme] = useState(false);
+
+  const theme = {
+    background: isLightTheme ? '#f5f5f7' : '#0a0a0c',
+    text: isLightTheme ? '#1c1c1e' : '#ffffff',
+    subText: isLightTheme ? '#6c6c70' : '#a0a0ab',
+    cardBg: isLightTheme ? '#ffffff' : 'rgba(255, 255, 255, 0.04)',
+    cardBorder: isLightTheme ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)',
+    accent: '#8A2BE2', // Neon Purple
+    accentText: isLightTheme ? '#8A2BE2' : '#ffffff',
+    inputBg: isLightTheme ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.4)',
+    inputBorder: isLightTheme ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)',
+    blob1: isLightTheme ? 'rgba(138, 43, 226, 0.04)' : 'rgba(138, 43, 226, 0.15)',
+    blob2: isLightTheme ? 'rgba(255, 0, 127, 0.03)' : 'rgba(255, 0, 127, 0.12)',
+    statusBar: isLightTheme ? 'dark-content' : 'light-content',
+    statusBg: isLightTheme ? '#f5f5f7' : '#0a0a0c',
+    divider: isLightTheme ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)',
+  };
+
+  const toggleTheme = () => {
+    setIsLightTheme((prev) => !prev);
+  };
 
   // Router States
   const [activeScreen, setActiveScreen] = useState<Screen>('Home');
@@ -448,8 +470,26 @@ function App() {
 
   // Action: Remove connected Speaker from Host Dashboard
   const handleRemoveSpeaker = async (speakerId: string) => {
-    // Note: We can implement a clean disconnect trigger on the control TCP channel
     ToastAndroid.show('Removing speaker...', ToastAndroid.SHORT);
+  };
+
+  // Action: Set Speaker volume from Host
+  const handleSetSpeakerVolume = async (clientId: string, volume: number) => {
+    try {
+      await MultiRoomAudioService.setSpeakerVolume(clientId, volume);
+    } catch (err: any) {
+      console.error('[VOLUME] Set speaker volume error:', err);
+    }
+  };
+
+  // Action: Trigger Manual Resync from Host
+  const handleManualSync = async () => {
+    try {
+      await MultiRoomAudioService.triggerManualSync();
+      ToastAndroid.show('Manual Sync command sent', ToastAndroid.SHORT);
+    } catch (err: any) {
+      console.error('[SYNC] Manual sync error:', err);
+    }
   };
 
   // Router screen selection
@@ -462,6 +502,8 @@ function App() {
             setDeviceName={setDeviceName}
             onStartHost={handleStartHost}
             onJoinSpeaker={handleJoinSpeaker}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       case 'HostDashboard':
@@ -479,6 +521,10 @@ function App() {
             onOpenQueue={() => navigateTo('Queue')}
             onOpenSettings={() => navigateTo('Settings')}
             onOpenDiagnostics={() => navigateTo('Diagnostics')}
+            onSetSpeakerVolume={handleSetSpeakerVolume}
+            onManualSync={handleManualSync}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       case 'FindHost':
@@ -489,6 +535,8 @@ function App() {
             onConnect={handleConnectToHost}
             onManualConnect={handleManualConnect}
             onBack={handleExitFindHost}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       case 'Speaker':
@@ -501,6 +549,8 @@ function App() {
             onDisconnect={handleDisconnectSpeaker}
             onOpenDiagnostics={() => navigateTo('Diagnostics')}
             onOpenSettings={() => navigateTo('Settings')}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       case 'Queue':
@@ -513,6 +563,8 @@ function App() {
             onPlayTrack={handlePlayTrack}
             onClearQueue={handleClearQueue}
             onBack={navigateBack}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       case 'Settings':
@@ -525,6 +577,8 @@ function App() {
             allowLocalPlayback={allowLocalPlayback}
             setAllowLocalPlayback={setAllowLocalPlayback}
             onBack={navigateBack}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       case 'Diagnostics':
@@ -532,6 +586,8 @@ function App() {
           <DiagnosticsScreen
             diagnostics={diagnostics}
             onBack={navigateBack}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
       default:
@@ -541,6 +597,8 @@ function App() {
             setDeviceName={setDeviceName}
             onStartHost={handleStartHost}
             onJoinSpeaker={handleJoinSpeaker}
+            theme={theme}
+            toggleTheme={toggleTheme}
           />
         );
     }
@@ -548,9 +606,9 @@ function App() {
 
   return (
     <SafeAreaProvider>
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#0a0a0c" />
-        <SafeAreaView style={styles.safeArea}>{renderScreen()}</SafeAreaView>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
+        <StatusBar barStyle={theme.statusBar as any} backgroundColor={theme.statusBg} />
+        <SafeAreaView style={styles.safeArea} edges={['top', 'right', 'bottom', 'left']}>{renderScreen()}</SafeAreaView>
       </View>
     </SafeAreaProvider>
   );

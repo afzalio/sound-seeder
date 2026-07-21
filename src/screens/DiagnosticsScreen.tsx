@@ -7,17 +7,23 @@ import {
   ScrollView,
 } from 'react-native';
 import { DiagnosticsInfo } from '../services/MultiRoomAudioService';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, ThemeToggleIcon } from '../components/Icons';
 
 interface DiagnosticsScreenProps {
   diagnostics: DiagnosticsInfo;
   onBack: () => void;
+  theme: any;
+  toggleTheme: () => void;
 }
 
 export const DiagnosticsScreen: React.FC<DiagnosticsScreenProps> = ({
   diagnostics,
   onBack,
+  theme,
+  toggleTheme,
 }) => {
+  const styles = getStyles(theme);
+
   const formatOffset = (nanos: number) => {
     const ms = nanos / 1000000;
     return `${ms > 0 ? '+' : ''}${ms.toFixed(3)} ms`;
@@ -37,224 +43,253 @@ export const DiagnosticsScreen: React.FC<DiagnosticsScreenProps> = ({
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <BackIcon color="#a0a0ab" size={14} />
+        <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
+          <View style={styles.backButtonContent}>
+            <BackIcon color={theme.text} size={14} />
             <Text style={styles.backButtonText}>Back</Text>
           </View>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Engine Diagnostics</Text>
-        <View style={styles.headerRightSpacer} />
+        <TouchableOpacity style={styles.themeToggle} onPress={toggleTheme} activeOpacity={0.7}>
+          <ThemeToggleIcon isLight={theme.statusBar === 'dark-content'} color={theme.text} size={18} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Sync Summary Card */}
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryLabel}>Automated Sync Alignment</Text>
-          <Text style={[styles.summaryValue, { color: syncStatus.color }]}>
-            {syncStatus.text}
-          </Text>
-          <Text style={styles.summarySubtext}>
-            Measured Timeline Error: {diagnostics.currentDriftMs > 0 ? '+' : ''}
-            {diagnostics.currentDriftMs} ms
-          </Text>
+        {/* Connection & Role Overview */}
+        <View style={styles.card}>
+          <Text style={styles.cardHeader}>Role & Connection Details</Text>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Active Role</Text>
+            <Text style={[styles.val, { color: theme.accent, fontWeight: 'bold' }]}>
+              {diagnostics.role}
+            </Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>IP Address</Text>
+            <Text style={styles.val}>{diagnostics.ipAddress || 'Unavailable'}</Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Control TCP Port</Text>
+            <Text style={styles.val}>{diagnostics.controlPort}</Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Audio UDP Port</Text>
+            <Text style={styles.val}>{diagnostics.audioPort}</Text>
+          </View>
         </View>
 
-        {/* Sync Parameters */}
-        <Text style={styles.sectionHeader}>Clock Synchronization (NTP)</Text>
-        <View style={styles.statsCard}>
+        {/* Jitter & Sync Stats */}
+        <View style={styles.card}>
+          <Text style={styles.cardHeader}>Clock Sync & Drift (NTP)</Text>
+
           <View style={styles.row}>
-            <Text style={styles.label}>Estimated RTT</Text>
-            <Text style={styles.value}>{diagnostics.rttMs} ms</Text>
+            <Text style={styles.label}>Sync Status</Text>
+            <Text style={[styles.val, { color: syncStatus.color, fontWeight: 'bold' }]}>
+              {syncStatus.text}
+            </Text>
           </View>
+
           <View style={styles.row}>
-            <Text style={styles.label}>Calculated Clock Offset</Text>
-            <Text style={styles.value}>{formatOffset(diagnostics.clockOffsetNanos)}</Text>
+            <Text style={styles.label}>Roundtrip RTT</Text>
+            <Text style={styles.val}>{diagnostics.rttMs} ms</Text>
           </View>
+
           <View style={styles.row}>
-            <Text style={styles.label}>NTP Sample Count</Text>
-            <Text style={styles.value}>{diagnostics.clockSampleCount} / 10</Text>
+            <Text style={styles.label}>Offset from Host</Text>
+            <Text style={styles.val}>{formatOffset(diagnostics.clockOffsetNanos)}</Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Timeline Jitter</Text>
+            <Text style={styles.val}>{diagnostics.jitterMs} ms</Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Track Drift</Text>
+            <Text style={styles.val}>{diagnostics.currentDriftMs} ms</Text>
           </View>
         </View>
 
-        {/* Audio Buffer & Stream Parameters */}
-        <Text style={styles.sectionHeader}>Audio Stream & Buffering</Text>
-        <View style={styles.statsCard}>
+        {/* Jitter Buffer Stats */}
+        <View style={styles.card}>
+          <Text style={styles.cardHeader}>Jitter Buffer Status</Text>
+
           <View style={styles.row}>
-            <Text style={styles.label}>Jitter Buffer Depth</Text>
-            <Text style={styles.value}>{diagnostics.bufferDepthMs} ms</Text>
+            <Text style={styles.label}>Buffer Depth</Text>
+            <Text style={styles.val}>{diagnostics.bufferDepthMs} ms</Text>
           </View>
+
           <View style={styles.row}>
             <Text style={styles.label}>Buffer Underruns</Text>
-            <Text style={styles.value}>{diagnostics.bufferUnderruns}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Sample Format</Text>
-            <Text style={styles.value}>
-              PCM {diagnostics.audioSampleRate}Hz Stereo 16-bit
+            <Text style={[styles.val, diagnostics.bufferUnderruns > 0 && { color: '#EF5350' }]}>
+              {diagnostics.bufferUnderruns}
             </Text>
           </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Stream Epoch</Text>
-            <Text style={styles.value}>Gen #{diagnostics.streamEpoch}</Text>
-          </View>
-        </View>
 
-        {/* Networking Stats */}
-        <Text style={styles.sectionHeader}>Network Quality (UDP)</Text>
-        <View style={styles.statsCard}>
           <View style={styles.row}>
-            <Text style={styles.label}>Packets Received</Text>
-            <Text style={styles.value}>{diagnostics.packetsReceived}</Text>
+            <Text style={styles.label}>Udp Packets Rx</Text>
+            <Text style={styles.val}>{diagnostics.packetsReceived}</Text>
           </View>
+
           <View style={styles.row}>
-            <Text style={styles.label}>Packets Discarded</Text>
-            <Text style={styles.value}>{diagnostics.packetsDropped}</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Estimated Packet Loss</Text>
-            <Text style={[styles.value, diagnostics.packetLossPercent > 2 && { color: '#EF5350' }]}>
-              {diagnostics.packetLossPercent.toFixed(2)}%
+            <Text style={styles.label}>Dropped Packets</Text>
+            <Text style={[styles.val, diagnostics.packetsDropped > 0 && { color: '#EF5350' }]}>
+              {diagnostics.packetsDropped}
             </Text>
           </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Jitter Deviation</Text>
-            <Text style={styles.value}>{diagnostics.jitterMs} ms</Text>
-          </View>
-        </View>
 
-        {/* Monotonic timeline offsets */}
-        <Text style={styles.sectionHeader}>Timeline Tracking</Text>
-        <View style={styles.statsCard}>
           <View style={styles.row}>
-            <Text style={styles.label}>Expected Session Pos</Text>
-            <Text style={styles.value}>{diagnostics.expectedPositionMs} ms</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Actual Playback Pos</Text>
-            <Text style={styles.value}>{diagnostics.actualPositionMs} ms</Text>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Drift Correction Target</Text>
-            <Text style={styles.value}>
-              {diagnostics.currentDriftMs > 0 ? 'Slow Down' : 'Speed Up'} (
-              {diagnostics.currentDriftMs} ms)
+            <Text style={styles.label}>Packet Loss %</Text>
+            <Text style={[styles.val, diagnostics.packetLossPercent > 1 && { color: '#EF5350' }]}>
+              {diagnostics.packetLossPercent.toFixed(2)} %
             </Text>
           </View>
         </View>
 
-        {/* Connection status footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            Local IP: {diagnostics.ipAddress || 'Not Connected'}  •  Ports:{' '}
-            {diagnostics.controlPort} (TCP) / {diagnostics.audioPort} (UDP)
-          </Text>
+        {/* Audio Track Parameters */}
+        <View style={styles.card}>
+          <Text style={styles.cardHeader}>Audio Hardware Properties</Text>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Sample Rate</Text>
+            <Text style={styles.val}>{diagnostics.audioSampleRate} Hz</Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Channels</Text>
+            <Text style={styles.val}>
+              {diagnostics.channelCount === 1 ? 'Mono' : 'Stereo (2 channels)'}
+            </Text>
+          </View>
+
+          <View style={styles.row}>
+            <Text style={styles.label}>Epoch Generation</Text>
+            <Text style={styles.val}>{diagnostics.streamEpoch}</Text>
+          </View>
         </View>
       </ScrollView>
+
+      {/* Developer Badge Footer */}
+      <View style={styles.devFooter}>
+        <Text style={styles.devText}>Developed by </Text>
+        <Text style={styles.devName}>Afzal Ali </Text>
+        <Text style={styles.devGithub}>(@afzalio)</Text>
+      </View>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0c',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  backButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  backButtonText: {
-    color: '#a0a0ab',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  headerRightSpacer: {
-    width: 60,
-  },
-  content: {
-    padding: 24,
-  },
-  summaryCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
-    borderRadius: 20,
-    padding: 20,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
-    marginBottom: 24,
-  },
-  summaryLabel: {
-    fontSize: 12,
-    color: '#6e6e7a',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-  },
-  summaryValue: {
-    fontSize: 28,
-    fontWeight: '900',
-    marginVertical: 8,
-  },
-  summarySubtext: {
-    fontSize: 13,
-    color: '#a0a0ab',
-    fontWeight: '600',
-  },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#8A2BE2',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  statsCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    marginBottom: 20,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  label: {
-    fontSize: 14,
-    color: '#a0a0ab',
-  },
-  value: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  footer: {
-    alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 40,
-  },
-  footerText: {
-    fontSize: 11,
-    color: '#4e4e5a',
-    textAlign: 'center',
-  },
-});
+const getStyles = (theme: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    backButton: {
+      paddingVertical: 6,
+      paddingRight: 12,
+    },
+    backButtonContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    backButtonText: {
+      color: theme.text,
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.text,
+    },
+    themeToggle: {
+      padding: 6,
+      borderRadius: 8,
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    content: {
+      padding: 20,
+      gap: 16,
+      paddingBottom: 48,
+    },
+    card: {
+      backgroundColor: theme.cardBg,
+      borderRadius: 16,
+      padding: 18,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.05,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    cardHeader: {
+      fontSize: 13,
+      fontWeight: 'bold',
+      color: theme.subText,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+      marginBottom: 14,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.divider,
+      paddingBottom: 8,
+    },
+    row: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 8,
+    },
+    label: {
+      fontSize: 14,
+      color: theme.subText,
+    },
+    val: {
+      fontSize: 14,
+      color: theme.text,
+      fontWeight: '600',
+    },
+    devFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
+      borderTopWidth: 1,
+      borderTopColor: theme.cardBorder,
+    },
+    devText: {
+      fontSize: 10,
+      color: theme.subText,
+      opacity: 0.7,
+    },
+    devName: {
+      fontSize: 10,
+      color: theme.text,
+      fontWeight: 'bold',
+    },
+    devGithub: {
+      fontSize: 9,
+      color: theme.accent,
+      fontWeight: 'bold',
+    },
+  });

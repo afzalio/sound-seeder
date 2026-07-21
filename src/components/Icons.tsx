@@ -249,6 +249,133 @@ export const BackIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) 
     </View>
   );
 };
+export const RewindIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderRightWidth: size * 0.5,
+          borderTopWidth: size * 0.35,
+          borderBottomWidth: size * 0.35,
+          borderRightColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+        }}
+      />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderRightWidth: size * 0.5,
+          borderTopWidth: size * 0.35,
+          borderBottomWidth: size * 0.35,
+          borderRightColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+          marginLeft: -2,
+        }}
+      />
+    </View>
+  );
+};
+
+export const FastForwardIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderLeftWidth: size * 0.5,
+          borderTopWidth: size * 0.35,
+          borderBottomWidth: size * 0.35,
+          borderLeftColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+        }}
+      />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderLeftWidth: size * 0.5,
+          borderTopWidth: size * 0.35,
+          borderBottomWidth: size * 0.35,
+          borderLeftColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+          marginLeft: -2,
+        }}
+      />
+    </View>
+  );
+};
+
+export const ThemeToggleIcon: React.FC<{ isLight: boolean; color?: string; size?: number }> = ({ isLight, color = '#ffffff', size = 20 }) => {
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+      {isLight ? (
+        // Moon shape (for Light mode -> switch to Dark)
+        <View
+          style={{
+            width: size * 0.7,
+            height: size * 0.7,
+            borderRadius: (size * 0.7) / 2,
+            borderWidth: 2,
+            borderColor: color,
+            borderRightColor: 'transparent',
+            borderBottomColor: 'transparent',
+            backgroundColor: 'transparent',
+            transform: [{ rotate: '-45deg' }],
+          }}
+        />
+      ) : (
+        // Sun shape (for Dark mode -> switch to Light)
+        <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+          <View
+            style={{
+              width: size * 0.5,
+              height: size * 0.5,
+              borderRadius: (size * 0.5) / 2,
+              borderWidth: 2,
+              borderColor: color,
+              backgroundColor: 'transparent',
+              zIndex: 2,
+            }}
+          />
+          <View style={{ position: 'absolute', width: 2, height: size, backgroundColor: color, borderRadius: 1 }} />
+          <View style={{ position: 'absolute', width: size, height: 2, backgroundColor: color, borderRadius: 1 }} />
+          <View
+            style={{
+              position: 'absolute',
+              width: 2,
+              height: size,
+              backgroundColor: color,
+              borderRadius: 1,
+              transform: [{ rotate: '45deg' }],
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: size,
+              height: 2,
+              backgroundColor: color,
+              borderRadius: 1,
+              transform: [{ rotate: '45deg' }],
+            }}
+          />
+        </View>
+      )}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   tooth: {

@@ -7,7 +7,7 @@ import {
   FlatList,
 } from 'react-native';
 import { MultiRoomAudioService } from '../services/MultiRoomAudioService';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, ThemeToggleIcon } from '../components/Icons';
 
 export interface QueueItem {
   uri: string;
@@ -24,6 +24,8 @@ interface QueueScreenProps {
   onPlayTrack: (index: number) => void;
   onClearQueue: () => void;
   onBack: () => void;
+  theme: any;
+  toggleTheme: () => void;
 }
 
 export const QueueScreen: React.FC<QueueScreenProps> = ({
@@ -34,12 +36,15 @@ export const QueueScreen: React.FC<QueueScreenProps> = ({
   onPlayTrack,
   onClearQueue,
   onBack,
+  theme,
+  toggleTheme,
 }) => {
+  const styles = getStyles(theme);
+
   const handlePickDocument = async () => {
     try {
       const res = await MultiRoomAudioService.pickAudioFile();
 
-      // Extract details from chosen file
       const track: QueueItem = {
         uri: res.uri,
         name: res.name || 'Unknown Track',
@@ -48,213 +53,298 @@ export const QueueScreen: React.FC<QueueScreenProps> = ({
       };
 
       onAddTrack(track);
-    } catch (err: any) {
-      if (err?.code === 'PICK_CANCELLED') {
-        console.log('[DocumentPicker] Cancelled picker');
-      } else {
-        console.error('[DocumentPicker] Error', err);
-      }
+    } catch (err) {
+      console.log('Pick cancelled or failed:', err);
     }
   };
 
-  const formatTime = (ms: number) => {
-    const totalSecs = Math.floor(ms / 1000);
-    const mins = Math.floor(totalSecs / 60);
-    const secs = totalSecs % 60;
-    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  const formatDuration = (ms: number) => {
+    const secs = Math.floor(ms / 1000);
+    const mins = Math.floor(secs / 60);
+    const remainingSecs = secs % 60;
+    return `${mins}:${remainingSecs < 10 ? '0' : ''}${remainingSecs}`;
   };
 
   return (
     <View style={styles.container}>
+      {/* Decorative Blob */}
+      <View style={styles.neonBlob} />
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={onBack}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <BackIcon color="#a0a0ab" size={14} />
-            <Text style={styles.backButtonText}>Back</Text>
+        <TouchableOpacity style={styles.backButton} onPress={onBack} activeOpacity={0.7}>
+          <View style={styles.backButtonContent}>
+            <BackIcon color={theme.text} size={14} />
+            <Text style={styles.backText}>Back</Text>
           </View>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Playback Queue</Text>
-        <TouchableOpacity style={styles.clearButton} onPress={onClearQueue}>
-          <Text style={styles.clearButtonText}>Clear</Text>
+        <Text style={styles.headerTitle}>Play Queue</Text>
+        <TouchableOpacity style={styles.themeToggle} onPress={toggleTheme} activeOpacity={0.7}>
+          <ThemeToggleIcon isLight={theme.statusBar === 'dark-content'} color={theme.text} size={18} />
         </TouchableOpacity>
       </View>
 
-      {/* Add Track Button */}
-      <TouchableOpacity
-        style={styles.addButton}
-        onPress={handlePickDocument}
-        activeOpacity={0.8}
-      >
-        <Text style={styles.addButtonText}>+ Add Local Audio File</Text>
-      </TouchableOpacity>
-
-      {/* Playlist Queue */}
       <FlatList
         data={queue}
-        keyExtractor={(item, index) => `${item.uri}-${index}`}
-        renderItem={({ item, index }) => {
-          const isPlaying = index === currentTrackIndex;
-          return (
-            <View style={[styles.trackRow, isPlaying && styles.activeTrackRow]}>
+        keyExtractor={(_, index) => index.toString()}
+        ListHeaderComponent={
+          <View style={styles.actionsBar}>
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={handlePickDocument}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.addButtonText}>＋ Import Audio Track</Text>
+            </TouchableOpacity>
+
+            {queue.length > 0 && (
               <TouchableOpacity
-                style={styles.trackInfo}
-                onPress={() => onPlayTrack(index)}
+                style={styles.clearButton}
+                onPress={onClearQueue}
+                activeOpacity={0.8}
               >
+                <Text style={styles.clearButtonText}>Clear Queue</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        }
+        renderItem={({ item, index }) => {
+          const isActive = index === currentTrackIndex;
+          return (
+            <TouchableOpacity
+              style={[
+                styles.trackRow,
+                isActive && styles.activeTrackRow,
+              ]}
+              onPress={() => onPlayTrack(index)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.trackInfo}>
                 <Text
-                  style={[styles.trackName, isPlaying && styles.activeTrackText]}
+                  style={[
+                    styles.trackName,
+                    isActive && styles.activeTrackName,
+                  ]}
                   numberOfLines={1}
                 >
                   {item.name}
                 </Text>
                 <Text style={styles.trackArtist}>{item.artist}</Text>
-              </TouchableOpacity>
+              </View>
 
               <View style={styles.trackRight}>
-                <Text style={styles.trackDuration}>{formatTime(item.durationMs)}</Text>
+                <Text style={styles.trackDuration}>
+                  {formatDuration(item.durationMs)}
+                </Text>
                 <TouchableOpacity
-                  style={styles.removeButton}
                   onPress={() => onRemoveTrack(index)}
+                  style={styles.deleteButton}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Text style={styles.removeButtonText}>✕</Text>
+                  <Text style={styles.deleteButtonText}>✕</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </TouchableOpacity>
           );
         }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>Queue is Empty</Text>
+            <Text style={styles.emptyTitle}>Queue is empty</Text>
             <Text style={styles.emptySubtitle}>
-              Tap the button above to import local songs from your device.
+              Tap "Import Audio Track" to load a music file from your device storage.
             </Text>
           </View>
         }
         contentContainerStyle={styles.listContent}
       />
+
+      {/* Developer Badge Footer */}
+      <View style={styles.devFooter}>
+        <Text style={styles.devText}>Developed by </Text>
+        <Text style={styles.devName}>Afzal Ali </Text>
+        <Text style={styles.devGithub}>(@afzalio)</Text>
+      </View>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#0a0a0c',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  backButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  backButtonText: {
-    color: '#a0a0ab',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  clearButton: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  clearButtonText: {
-    color: '#EF5350',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  addButton: {
-    backgroundColor: 'rgba(138, 43, 226, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(138, 43, 226, 0.3)',
-    borderRadius: 12,
-    margin: 24,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  addButtonText: {
-    color: '#8A2BE2',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-  listContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  trackRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.03)',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  activeTrackRow: {
-    backgroundColor: 'rgba(138, 43, 226, 0.08)',
-    borderColor: 'rgba(138, 43, 226, 0.25)',
-  },
-  trackInfo: {
-    flex: 1,
-    marginRight: 12,
-  },
-  trackName: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#ffffff',
-  },
-  activeTrackText: {
-    color: '#8A2BE2',
-  },
-  trackArtist: {
-    fontSize: 12,
-    color: '#6e6e7a',
-    marginTop: 4,
-  },
-  trackRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  trackDuration: {
-    fontSize: 13,
-    color: '#6e6e7a',
-  },
-  removeButton: {
-    padding: 8,
-  },
-  removeButtonText: {
-    color: '#EF5350',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#6e6e7a',
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: '#4e4e5a',
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
-    paddingHorizontal: 20,
-  },
-});
+const getStyles = (theme: any) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    neonBlob: {
+      position: 'absolute',
+      top: '10%',
+      right: '-20%',
+      width: 250,
+      height: 250,
+      borderRadius: 125,
+      backgroundColor: theme.blob1,
+      blurRadius: 50,
+    },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      borderBottomWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    backButton: {
+      paddingVertical: 6,
+      paddingRight: 12,
+    },
+    backButtonContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    backText: {
+      color: theme.text,
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.text,
+    },
+    themeToggle: {
+      padding: 6,
+      borderRadius: 8,
+      backgroundColor: theme.cardBg,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    actionsBar: {
+      flexDirection: 'row',
+      paddingHorizontal: 20,
+      paddingVertical: 16,
+      gap: 12,
+    },
+    addButton: {
+      flex: 1,
+      backgroundColor: theme.accent,
+      borderRadius: 10,
+      paddingVertical: 12,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: 'rgba(255, 255, 255, 0.15)',
+    },
+    addButtonText: {
+      color: '#ffffff',
+      fontWeight: 'bold',
+      fontSize: 14,
+    },
+    clearButton: {
+      backgroundColor: theme.cardBg,
+      borderRadius: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    clearButtonText: {
+      color: '#EF5350',
+      fontWeight: 'bold',
+      fontSize: 14,
+    },
+    listContent: {
+      paddingBottom: 48,
+    },
+    trackRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 16,
+      paddingHorizontal: 20,
+      borderBottomWidth: 1,
+      borderColor: theme.cardBorder,
+    },
+    activeTrackRow: {
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.04)' : 'rgba(138, 43, 226, 0.08)',
+    },
+    trackInfo: {
+      flex: 1,
+      paddingRight: 16,
+    },
+    trackName: {
+      fontSize: 15,
+      fontWeight: 'bold',
+      color: theme.text,
+    },
+    activeTrackName: {
+      color: theme.accent,
+    },
+    trackArtist: {
+      fontSize: 12,
+      color: theme.subText,
+      marginTop: 4,
+      opacity: 0.8,
+    },
+    trackRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 16,
+    },
+    trackDuration: {
+      fontSize: 13,
+      color: theme.subText,
+    },
+    deleteButton: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+    },
+    deleteButtonText: {
+      color: '#EF5350',
+      fontSize: 13,
+      fontWeight: 'bold',
+    },
+    emptyContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 80,
+      paddingHorizontal: 40,
+    },
+    emptyTitle: {
+      fontSize: 15,
+      fontWeight: 'bold',
+      color: theme.subText,
+    },
+    emptySubtitle: {
+      fontSize: 12,
+      color: theme.subText,
+      textAlign: 'center',
+      marginTop: 6,
+      lineHeight: 18,
+      opacity: 0.8,
+    },
+    devFooter: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
+      borderTopWidth: 1,
+      borderTopColor: theme.cardBorder,
+    },
+    devText: {
+      fontSize: 10,
+      color: theme.subText,
+      opacity: 0.7,
+    },
+    devName: {
+      fontSize: 10,
+      color: theme.text,
+      fontWeight: 'bold',
+    },
+    devGithub: {
+      fontSize: 9,
+      color: theme.accent,
+      fontWeight: 'bold',
+    },
+  });

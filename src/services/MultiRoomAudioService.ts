@@ -18,6 +18,7 @@ export interface SpeakerDevice {
   driftMs: number;
   underruns: number;
   packetLoss: number;
+  volume?: number;
 }
 
 export interface PlaybackState {
@@ -195,6 +196,15 @@ const mockModule = {
   },
   setVolume: async (volume: number): Promise<void> => {
     console.log('[MOCK] Volume set to:', volume);
+  },
+  setSpeakerVolume: async (clientId: string, volume: number): Promise<void> => {
+    console.log('[MOCK] Speaker volume set for:', clientId, 'to', volume);
+    // Simulate updating list
+    mockSpeakers = mockSpeakers.map(s => s.id === clientId ? { ...s, volume } : s);
+    triggerEvent('onSpeakerListChanged', mockSpeakers);
+  },
+  triggerManualSync: async (): Promise<void> => {
+    console.log('[MOCK] Triggering manual resync');
   }
 };
 
@@ -274,6 +284,12 @@ export const MultiRoomAudioService = {
   },
   setVolume: (volume: number): Promise<void> => {
     return activeModule.setVolume(volume);
+  },
+  setSpeakerVolume: (clientId: string, volume: number): Promise<void> => {
+    return activeModule.setSpeakerVolume(clientId, volume);
+  },
+  triggerManualSync: (): Promise<void> => {
+    return activeModule.triggerManualSync();
   },
 
   // Event Subscription
