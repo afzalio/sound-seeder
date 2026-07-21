@@ -377,6 +377,41 @@ export const ThemeToggleIcon: React.FC<{ isLight: boolean; color?: string; size?
   );
 };
 
+export const SyncIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+      <View
+        style={{
+          width: size * 0.75,
+          height: size * 0.75,
+          borderRadius: (size * 0.75) / 2,
+          borderWidth: 1.8,
+          borderColor: color,
+          borderRightColor: 'transparent',
+          transform: [{ rotate: '-45deg' }],
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.05,
+          right: size * 0.05,
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderLeftWidth: size * 0.22,
+          borderTopWidth: size * 0.18,
+          borderBottomWidth: size * 0.18,
+          borderLeftColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+          transform: [{ rotate: '45deg' }],
+        }}
+      />
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   tooth: {
     position: 'absolute',

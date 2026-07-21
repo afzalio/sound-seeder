@@ -19,6 +19,7 @@ import {
   RewindIcon,
   FastForwardIcon,
   ThemeToggleIcon,
+  SyncIcon,
 } from '../components/Icons';
 
 const { width } = Dimensions.get('window');
@@ -237,8 +238,11 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
           Speakers ({speakers.length})
         </Text>
         {speakers.length > 0 && (
-          <TouchableOpacity style={styles.resyncButton} onPress={onManualSync}>
-            <Text style={styles.resyncButtonText}>🔄 Force Resync</Text>
+          <TouchableOpacity style={styles.resyncButton} onPress={onManualSync} activeOpacity={0.7}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <SyncIcon color={theme.accentText} size={12} />
+              <Text style={styles.resyncButtonText}>Force Resync</Text>
+            </View>
           </TouchableOpacity>
         )}
       </View>

@@ -521,16 +521,30 @@ class AudioEngine(
         if (role != "Host") return
         Log.d(TAG, "Host triggered manual resynchronization")
         
+        // 1. Fetch current playback position (with fallback if local playback is off)
+        val currentPos = if (!allowLocalPlayback) {
+            if (isPlaying.get() && localPlayStartNanos != -1L) {
+                val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
+                Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
+            } else 0L
+        } else {
+            audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+        }
+
+        // 2. Broadcast resync request to all speakers to reset NTP calculations and trigger rapid sync queries
         val resyncMsg = JSONObject().apply {
             put("type", "FORCE_RESYNC")
             put("streamEpoch", streamEpoch)
         }
         tcpServer?.broadcast(resyncMsg)
         
-        val currentPos = audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+        // 3. Pause playback while speakers calibrate their clocks
+        pause()
+        
+        // 4. After 1600ms (sufficient window for speakers to complete 10 rapid sync pings), seek to saved position and resume
         mainHandler.postDelayed({
             seek(currentPos.toInt())
-        }, 600)
+        }, 1600)
     }
 
     private fun cleanupPlayer() {
@@ -649,9 +663,18 @@ class AudioEngine(
     }
 
     private fun notifyPlaybackStateChange(playing: Boolean) {
+        val currentPos = if (role == "Host" && !allowLocalPlayback) {
+            if (playing && localPlayStartNanos != -1L) {
+                val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
+                Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
+            } else 0L
+        } else {
+            audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+        }
+
         val map = JSONObject().apply {
             put("isPlaying", playing)
-            put("positionMs", audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0)
+            put("positionMs", currentPos)
             put("durationMs", currentTrackDurationMs)
             put("trackName", currentTrackName)
             put("artist", currentTrackArtist)
@@ -661,30 +684,40 @@ class AudioEngine(
 
     // --- DIAGNOSTICS & REPORTING ---
 
+    private var diagnosticsTickCount = 0
+
     private fun startDiagnosticsReporting() {
         diagnosticsRunnable = object : Runnable {
             override fun run() {
                 reportDiagnostics()
                 
-                // If we are a Speaker client, report status packet to Host TCP Control server
-                if (role == "Speaker" && tcpClient != null) {
-                    tcpClient?.sendDeviceStatus(
-                        deviceName = deviceName,
-                        rttMs = clockSynchronizer.lastRttMs,
-                        clockOffsetNanos = clockSynchronizer.clockOffsetNanos,
-                        bufferDepthMs = jitterBuffer.getBufferDepthMs(48000, 2),
-                        driftMs = audioTrackPlayer?.driftMs ?: 0,
-                        underruns = jitterBuffer.underrunCount + (audioTrackPlayer?.underrunCount ?: 0),
-                        packetLossPercent = if (jitterBuffer.totalPacketsReceived > 0) {
-                            (jitterBuffer.packetLossCount.toDouble() / jitterBuffer.totalPacketsReceived.toDouble()) * 100
-                        } else 0.0
-                    )
+                // Periodically update React Native playback progress position while playing (every 500ms)
+                if (isPlaying.get()) {
+                    notifyPlaybackStateChange(true)
                 }
                 
-                mainHandler.postDelayed(this, 1000)
+                diagnosticsTickCount++
+                if (diagnosticsTickCount % 2 == 0) {
+                    // Send status updates to host every 1000ms
+                    if (role == "Speaker" && tcpClient != null) {
+                        tcpClient?.sendDeviceStatus(
+                            deviceName = deviceName,
+                            rttMs = clockSynchronizer.lastRttMs,
+                            clockOffsetNanos = clockSynchronizer.clockOffsetNanos,
+                            bufferDepthMs = jitterBuffer.getBufferDepthMs(48000, 2),
+                            driftMs = audioTrackPlayer?.driftMs ?: 0,
+                            underruns = jitterBuffer.underrunCount + (audioTrackPlayer?.underrunCount ?: 0),
+                            packetLossPercent = if (jitterBuffer.totalPacketsReceived > 0) {
+                                (jitterBuffer.packetLossCount.toDouble() / jitterBuffer.totalPacketsReceived.toDouble()) * 100
+                            } else 0.0
+                        )
+                    }
+                }
+                
+                mainHandler.postDelayed(this, 500)
             }
         }
-        mainHandler.postDelayed(diagnosticsRunnable!!, 1000)
+        mainHandler.postDelayed(diagnosticsRunnable!!, 500)
     }
 
     private fun reportDiagnostics() {
