@@ -1,97 +1,70 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# SoundSeeder Sync 🎵
 
-# Getting Started
+Stream audio in perfect sub-millisecond synchronization from one Android device (Host/Player) to multiple Android devices (Speakers) over your local Wi-Fi or mobile hotspot.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+---
 
-## Step 1: Start Metro
+### 📲 [Download Pre-compiled Android APK (v1.0)](https://github.com/afzalio/sound-seeder/raw/main/releases/sound-seeder-v1.0.apk)
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+*Compatible with Android 8.0 (API level 26) and above. Just download the APK directly to your phone, install it, and start syncing!*
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+---
+
+## Key Features
+
+1. **Room Code Connection**: 
+   * No need to copy or type complex local IP addresses! The Host automatically encodes its IP address into a simple 6-letter Room Code (e.g., `1NF8OPF`). Speakers can join instantly by simply entering this code.
+2. **Individual Speaker Volume Control**: 
+   * The Host has full authority to control the playback volume of each individual speaker device directly from the Host dashboard in real time.
+3. **Manual Resynchronization Trigger**: 
+   * Experiencing packet loss or network spikes? The Host can tap the **Force Resync** button to trigger a rapid round of NTP clock queries on all speakers, flushing jitter buffers and realigning the timeline instantly.
+4. **Dynamic Light & Dark Themes**: 
+   * Toggle between a sleek neon purple/dark theme and a clean, high-contrast light theme with a single tap in the header.
+5. **Premium UI & Styled Visualizer**: 
+   * Includes custom geometric vector playback buttons, visual progress sliders, and a pulsing concentric soundwave indicator that represents active streaming.
+6. **Sub-Millisecond Clock Synchronization**: 
+   * Uses low-latency UDP streams alongside a custom NTP algorithm on the TCP control channel to maintain sync alignment. Drift correction adjusts sample rates by $\pm 0.1\% - 0.3\%$.
+
+---
+
+## Developed By
+
+* **Name**: Afzal Ali
+* **GitHub**: [@afzalio](https://github.com/afzalio)
+
+---
+
+## Local Development & Setup
+
+This is a React Native project built using Android Kotlin native modules.
+
+### Step 1: Start Metro
+
+To start the Metro dev server, run the following command from the root of your project:
 
 ```sh
-# Using npm
 npm start
-
-# OR using Yarn
+# or
 yarn start
 ```
 
-## Step 2: Build and run your app
+### Step 2: Build & Run on Android
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
+Ensure your Android device or emulator is connected:
 
 ```sh
-# Using npm
 npm run android
-
-# OR using Yarn
+# or
 yarn android
 ```
 
-### iOS
+### Step 3: Compiling a Release APK
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+To package and compile your own production-optimized release build, run:
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+```powershell
+cd android
+./gradlew assembleRelease
 ```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+The optimized APK will be built and output to:
+`android/app/build/outputs/apk/release/app-release.apk`
