@@ -1,0 +1,258 @@
+import React from 'react';
+import { View, StyleSheet } from 'react-native';
+
+interface IconProps {
+  color?: string;
+  size?: number;
+}
+
+export const PlayIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View
+      style={{
+        width: 0,
+        height: 0,
+        backgroundColor: 'transparent',
+        borderStyle: 'solid',
+        borderLeftWidth: size * 1.1,
+        borderRightWidth: 0,
+        borderTopWidth: size / 1.5,
+        borderBottomWidth: size / 1.5,
+        borderLeftColor: color,
+        borderRightColor: 'transparent',
+        borderTopColor: 'transparent',
+        borderBottomColor: 'transparent',
+        marginLeft: size * 0.15, // Optical center adjustment
+      }}
+    />
+  );
+};
+
+export const PauseIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ flexDirection: 'row', gap: size / 3.5, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ width: size / 3, height: size, backgroundColor: color, borderRadius: 2 }} />
+      <View style={{ width: size / 3, height: size, backgroundColor: color, borderRadius: 2 }} />
+    </View>
+  );
+};
+
+export const NextIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Triangle 1 */}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderLeftWidth: size / 1.8,
+          borderTopWidth: size / 2.2,
+          borderBottomWidth: size / 2.2,
+          borderLeftColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+        }}
+      />
+      {/* Triangle 2 */}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderLeftWidth: size / 1.8,
+          borderTopWidth: size / 2.2,
+          borderBottomWidth: size / 2.2,
+          borderLeftColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+          marginLeft: -1,
+        }}
+      />
+      {/* Bar */}
+      <View
+        style={{
+          width: size / 5,
+          height: size * 0.9,
+          backgroundColor: color,
+          borderRadius: 1,
+          marginLeft: 1,
+        }}
+      />
+    </View>
+  );
+};
+
+export const PreviousIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Bar */}
+      <View
+        style={{
+          width: size / 5,
+          height: size * 0.9,
+          backgroundColor: color,
+          borderRadius: 1,
+          marginRight: 1,
+        }}
+      />
+      {/* Triangle 1 */}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderRightWidth: size / 1.8,
+          borderTopWidth: size / 2.2,
+          borderBottomWidth: size / 2.2,
+          borderRightColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+        }}
+      />
+      {/* Triangle 2 */}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderRightWidth: size / 1.8,
+          borderTopWidth: size / 2.2,
+          borderBottomWidth: size / 2.2,
+          borderRightColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+          marginLeft: -1,
+        }}
+      />
+    </View>
+  );
+};
+
+export const QueueIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 20 }) => {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size * 0.8,
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+      }}
+    >
+      <View style={{ height: 2.2, backgroundColor: color, borderRadius: 1.1, width: '100%' }} />
+      <View style={{ height: 2.2, backgroundColor: color, borderRadius: 1.1, width: '80%' }} />
+      <View style={{ height: 2.2, backgroundColor: color, borderRadius: 1.1, width: '55%' }} />
+    </View>
+  );
+};
+
+export const SettingsIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 20 }) => {
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+      {/* Outer circle frame */}
+      <View
+        style={{
+          width: size * 0.8,
+          height: size * 0.8,
+          borderRadius: (size * 0.8) / 2,
+          borderWidth: 2.2,
+          borderColor: color,
+          justifyContent: 'center',
+          alignItems: 'center',
+          backgroundColor: 'transparent',
+          zIndex: 2,
+        }}
+      >
+        {/* Inner hole */}
+        <View
+          style={{
+            width: size * 0.22,
+            height: size * 0.22,
+            borderRadius: (size * 0.22) / 2,
+            backgroundColor: color,
+          }}
+        />
+      </View>
+      {/* Gear teeth */}
+      <View style={[styles.tooth, { width: 2.2, height: size, backgroundColor: color }]} />
+      <View style={[styles.tooth, { width: size, height: 2.2, backgroundColor: color }]} />
+      <View
+        style={[
+          styles.tooth,
+          {
+            width: 2.2,
+            height: size,
+            backgroundColor: color,
+            transform: [{ rotate: '45deg' }],
+          },
+        ]}
+      />
+      <View
+        style={[
+          styles.tooth,
+          {
+            width: size,
+            height: 2.2,
+            backgroundColor: color,
+            transform: [{ rotate: '45deg' }],
+          },
+        ]}
+      />
+    </View>
+  );
+};
+
+export const DiagnosticsIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 20 }) => {
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        paddingHorizontal: size * 0.05,
+      }}
+    >
+      <View style={{ width: size * 0.22, height: size * 0.45, backgroundColor: color, borderRadius: 1.5 }} />
+      <View style={{ width: size * 0.22, height: size * 0.95, backgroundColor: color, borderRadius: 1.5 }} />
+      <View style={{ width: size * 0.22, height: size * 0.65, backgroundColor: color, borderRadius: 1.5 }} />
+    </View>
+  );
+};
+
+export const BackIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) => {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderRightWidth: size * 0.55,
+          borderTopWidth: size * 0.35,
+          borderBottomWidth: size * 0.35,
+          borderRightColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.5,
+          height: 2.2,
+          backgroundColor: color,
+          marginLeft: -1.5,
+          borderRadius: 1,
+        }}
+      />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  tooth: {
+    position: 'absolute',
+    borderRadius: 1,
+  },
+});
