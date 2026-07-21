@@ -7,7 +7,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { PlaybackState, DiagnosticsInfo } from '../services/MultiRoomAudioService';
-import { DiagnosticsIcon, SettingsIcon, ThemeToggleIcon } from '../components/Icons';
+import { DiagnosticsIcon, SettingsIcon, ThemeToggleIcon, LargeSpeakerIcon } from '../components/Icons';
 
 const { width } = Dimensions.get('window');
 
@@ -92,14 +92,14 @@ export const SpeakerScreen: React.FC<SpeakerScreenProps> = ({
               playbackState.isPlaying && { backgroundColor: getStatusColor() + '20' },
             ]}
           >
-            <Text style={[styles.speakerEmoji, { color: theme.text }]}>🔊</Text>
+            <LargeSpeakerIcon color={playbackState.isPlaying ? getStatusColor() : theme.text} size={48} />
           </View>
         </View>
       </View>
 
       {/* Playback Details */}
       <View style={styles.playbackDetailsCard}>
-        <Text style={styles.statusLabel} style={[styles.statusLabel, { color: getStatusColor() }]}>
+        <Text style={[styles.statusLabel, { color: getStatusColor() }]}>
           ● {getStatusText()}
         </Text>
 
@@ -318,7 +318,6 @@ const getStyles = (theme: any) =>
       borderBottomWidth: 1,
       borderColor: theme.cardBorder,
       paddingVertical: 12,
-      marginBottom: 20,
       marginTop: 'auto',
     },
     tabButton: {

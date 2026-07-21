@@ -412,6 +412,34 @@ export const SyncIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 16 }) 
   );
 };
 
+export const LargeSpeakerIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 48 }) => {
+  const scale = size / 48;
+  return (
+    <View style={{ width: size, height: size, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 * scale }}>
+      {/* Speaker Base body */}
+      <View style={{ width: 10 * scale, height: 16 * scale, backgroundColor: color, borderRadius: 2 * scale }} />
+      {/* Speaker Cone shape */}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderStyle: 'solid',
+          borderRightWidth: 14 * scale,
+          borderTopWidth: 14 * scale,
+          borderBottomWidth: 14 * scale,
+          borderRightColor: color,
+          borderTopColor: 'transparent',
+          borderBottomColor: 'transparent',
+        }}
+      />
+      {/* Concentric sound wave lines */}
+      <View style={{ width: 3 * scale, height: 16 * scale, backgroundColor: color, borderRadius: 1.5 * scale, opacity: 0.8 }} />
+      <View style={{ width: 3 * scale, height: 26 * scale, backgroundColor: color, borderRadius: 1.5 * scale, opacity: 0.5 }} />
+      <View style={{ width: 3 * scale, height: 36 * scale, backgroundColor: color, borderRadius: 1.5 * scale, opacity: 0.2 }} />
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   tooth: {
     position: 'absolute',

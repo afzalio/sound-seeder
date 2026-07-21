@@ -119,6 +119,37 @@ class AudioEngine(
                 connectedSpeakers.add(TcpControlServer.ConnectedSpeaker(clientId, devName, ip, udpPort))
                 udpSender?.addSpeaker(clientId, ip, udpPort)
                 reportSpeakerList()
+                
+                // Catch up newly joined speaker if music is currently playing
+                if (isPlaying.get() && currentTrackUri.isNotEmpty()) {
+                    val trackMsg = ControlMessage.createTrackChanged(
+                        trackId = currentTrackId,
+                        name = currentTrackName,
+                        artist = currentTrackArtist,
+                        durationMs = currentTrackDurationMs,
+                        epoch = streamEpoch,
+                        sampleRate = 48000,
+                        channels = 2
+                    )
+                    tcpServer?.sendToClient(clientId, trackMsg)
+                    
+                    val currentPos = if (!allowLocalPlayback) {
+                        if (isPlaying.get() && localPlayStartNanos != -1L) {
+                            val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
+                            Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
+                        } else 0L
+                    } else {
+                        audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+                    }
+                    
+                    val safetyBufferNanos = bufferSizeMs * 1_000_000L
+                    val scheduledResume = System.nanoTime() + safetyBufferNanos
+                    val seekMsg = ControlMessage.createSeek(currentPos.toInt(), scheduledResume, streamEpoch)
+                    
+                    mainHandler.postDelayed({
+                        tcpServer?.sendToClient(clientId, seekMsg)
+                    }, 400)
+                }
             },
             onSpeakerLeft = { clientId ->
                 connectedSpeakers.removeAll { it.clientId == clientId }
