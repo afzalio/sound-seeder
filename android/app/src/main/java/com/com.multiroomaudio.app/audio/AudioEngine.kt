@@ -135,13 +135,15 @@ class AudioEngine(
                     tcpServer?.sendToClient(clientId, trackMsg)
                     
                     if (isPlaying.get()) {
+                        val seekOffsetMs = currentSeekPositionUs / 1000L
                         val currentPos = if (!allowLocalPlayback) {
                             if (localPlayStartNanos != -1L) {
                                 val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
-                                Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
-                            } else 0L
+                                Math.max(0, Math.min(currentTrackDurationMs.toLong(), seekOffsetMs + elapsed))
+                            } else seekOffsetMs
                         } else {
-                            audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+                            val trackPos = audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+                            Math.min(currentTrackDurationMs.toLong(), seekOffsetMs + trackPos)
                         }
                         
                         val safetyBufferNanos = bufferSizeMs * 1_000_000L
@@ -304,6 +306,8 @@ class AudioEngine(
         jitterBuffer.reset()
         currentSeekPositionUs = 0
         
+        notifyPlaybackStateChange(false)
+        
         // 1. Immediately negotiate fixed format with Speakers and initialize local player
         val targetSampleRate = 48000
         val targetChannels = 2
@@ -445,6 +449,8 @@ class AudioEngine(
         if (allowLocalPlayback) {
             startPlaybackThread(scheduledResume)
         }
+
+        notifyPlaybackStateChange(true)
     }
 
     fun next() {
@@ -520,6 +526,7 @@ class AudioEngine(
                 streamEpoch = commandEpoch
                 udpReceiver?.currentStreamEpoch = commandEpoch
                 jitterBuffer.reset()
+                currentSeekPositionUs = positionMs.toLong() * 1000L
                 
                 localPlayStartNanos = localStartTime
                 startPlaybackThread(localStartTime)
@@ -682,13 +689,15 @@ class AudioEngine(
     }
 
     private fun notifyPlaybackStateChange(playing: Boolean) {
+        val seekOffsetMs = currentSeekPositionUs / 1000L
         val currentPos = if (role == "Host" && !allowLocalPlayback) {
             if (playing && localPlayStartNanos != -1L) {
                 val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
-                Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
-            } else 0L
+                Math.max(0, Math.min(currentTrackDurationMs.toLong(), seekOffsetMs + elapsed))
+            } else seekOffsetMs
         } else {
-            audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+            val trackPos = audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+            Math.min(currentTrackDurationMs.toLong(), seekOffsetMs + trackPos)
         }
 
         val map = JSONObject().apply {
@@ -740,10 +749,11 @@ class AudioEngine(
     }
 
     private fun reportDiagnostics() {
-        val actualPos = audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+        val seekOffsetMs = currentSeekPositionUs / 1000L
+        val actualPos = seekOffsetMs + (audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L)
         val expectedPos = if (isPlaying.get() && localPlayStartNanos != -1L) {
-            (System.nanoTime() - localPlayStartNanos) / 1_000_000L
-        } else 0L
+            seekOffsetMs + ((System.nanoTime() - localPlayStartNanos) / 1_000_000L)
+        } else seekOffsetMs
 
         val diag = JSONObject().apply {
             put("role", role)

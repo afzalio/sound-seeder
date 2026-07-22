@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -108,12 +108,20 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
     }
   };
 
+  const playbackStateRef = useRef(playbackState);
+  useEffect(() => {
+    playbackStateRef.current = playbackState;
+  }, [playbackState]);
+
+  const barWidthRef = useRef(0);
+
   const calculatePosFromTouch = (evt: GestureResponderEvent) => {
-    if (!playbackState.durationMs) return 0;
+    const duration = playbackStateRef.current.durationMs;
+    if (!duration) return 0;
     const touchX = evt.nativeEvent.locationX;
-    const barWidth = Math.max(1, width - 96);
-    const ratio = Math.max(0, Math.min(1, touchX / barWidth));
-    return Math.round(ratio * playbackState.durationMs);
+    const actualWidth = barWidthRef.current || Math.max(1, width - 96);
+    const ratio = Math.max(0, Math.min(1, touchX / actualWidth));
+    return Math.round(ratio * duration);
   };
 
   const panResponder = useRef(
@@ -123,18 +131,18 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       onMoveShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponderCapture: () => true,
       onPanResponderGrant: (evt) => {
-        if (!playbackState.durationMs) return;
+        if (!playbackStateRef.current.durationMs) return;
         setIsScrubbing(true);
         const pos = calculatePosFromTouch(evt);
         setScrubPosMs(pos);
       },
       onPanResponderMove: (evt) => {
-        if (!playbackState.durationMs) return;
+        if (!playbackStateRef.current.durationMs) return;
         const pos = calculatePosFromTouch(evt);
         setScrubPosMs(pos);
       },
       onPanResponderRelease: (evt) => {
-        if (!playbackState.durationMs) return;
+        if (!playbackStateRef.current.durationMs) return;
         const pos = calculatePosFromTouch(evt);
         setIsScrubbing(false);
         onSeek(pos);
@@ -257,7 +265,13 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
 
         {/* Interactive Swipable Progress Bar */}
         <View style={styles.progressContainer}>
-          <View style={styles.progressTouchTarget} {...panResponder.panHandlers}>
+          <View
+            style={styles.progressTouchTarget}
+            onLayout={(e) => {
+              barWidthRef.current = e.nativeEvent.layout.width;
+            }}
+            {...panResponder.panHandlers}
+          >
             <View style={styles.progressBarBg}>
               <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
               {playbackState.durationMs > 0 && (
