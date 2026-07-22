@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000">
+
+    <!-- Camera Preview Viewfinder -->
+    <com.journeyapps.barcodescanner.DecoratedBarcodeView
+        android:id="@+id/zxing_barcode_scanner"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Top Dark Overlay -->
+    <View
+        android:id="@+id/overlay_top"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_above="@+id/scan_square_container"
+        android:background="#99000000" />
+
+    <!-- Center Scanning Square Container -->
+    <RelativeLayout
+        android:id="@+id/scan_square_container"
+        android:layout_width="270dp"
+        android:layout_height="270dp"
+        android:layout_centerInParent="true">
+
+        <!-- Top-Left Corner Bracket -->
+        <View
+            android:layout_width="26dp"
+            android:layout_height="4dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentLeft="true"
+            android:background="#8A2BE2" />
+        <View
+            android:layout_width="4dp"
+            android:layout_height="26dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentLeft="true"
+            android:background="#8A2BE2" />
+
+        <!-- Top-Right Corner Bracket -->
+        <View
+            android:layout_width="26dp"
+            android:layout_height="4dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentRight="true"
+            android:background="#8A2BE2" />
+        <View
+            android:layout_width="4dp"
+            android:layout_height="26dp"
+            android:layout_alignParentTop="true"
+            android:layout_alignParentRight="true"
+            android:background="#8A2BE2" />
+
+        <!-- Bottom-Left Corner Bracket -->
+        <View
+            android:layout_width="26dp"
+            android:layout_height="4dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentLeft="true"
+            android:background="#8A2BE2" />
+        <View
+            android:layout_width="4dp"
+            android:layout_height="26dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentLeft="true"
+            android:background="#8A2BE2" />
+
+        <!-- Bottom-Right Corner Bracket -->
+        <View
+            android:layout_width="26dp"
+            android:layout_height="4dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentRight="true"
+            android:background="#8A2BE2" />
+        <View
+            android:layout_width="4dp"
+            android:layout_height="26dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentRight="true"
+            android:background="#8A2BE2" />
+
+        <!-- Animated Scanning Line -->
+        <View
+            android:id="@+id/scan_line"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginLeft="6dp"
+            android:layout_marginRight="6dp"
+            android:background="#00E676" />
+    </RelativeLayout>
+
+    <!-- Left Dark Overlay -->
+    <View
+        android:id="@+id/overlay_left"
+        android:layout_width="match_parent"
+        android:layout_height="270dp"
+        android:layout_alignTop="@+id/scan_square_container"
+        android:layout_toLeftOf="@+id/scan_square_container"
+        android:background="#99000000" />
+
+    <!-- Right Dark Overlay -->
+    <View
+        android:id="@+id/overlay_right"
+        android:layout_width="match_parent"
+        android:layout_height="270dp"
+        android:layout_alignTop="@+id/scan_square_container"
+        android:layout_toRightOf="@+id/scan_square_container"
+        android:background="#99000000" />
+
+    <!-- Bottom Dark Overlay -->
+    <RelativeLayout
+        android:id="@+id/overlay_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/scan_square_container"
+        android:background="#99000000"
+        android:gravity="center_horizontal"
+        android:paddingTop="36dp">
+
+        <TextView
+            android:id="@+id/tv_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Align Host QR Code inside the frame"
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/tv_title"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="6dp"
+            android:text="SoundSeeder Automatic Sync Connection"
+            android:textColor="#B0B0CC"
+            android:textSize="12sp" />
+    </RelativeLayout>
+
+    <!-- Header Control Bar (Back & Flashlight Buttons) -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginTop="16dp"
+        android:paddingHorizontal="16dp">
+
+        <!-- Back Button -->
+        <FrameLayout
+            android:id="@+id/btn_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_circle_button"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="✕"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Flashlight Button -->
+        <FrameLayout
+            android:id="@+id/btn_flash"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentRight="true"
+            android:layout_centerVertical="true"
+            android:background="@drawable/bg_circle_button"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/txt_flash_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="⚡"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp" />
+        </FrameLayout>
+    </RelativeLayout>
+
+</RelativeLayout>
