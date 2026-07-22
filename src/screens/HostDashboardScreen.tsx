@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,6 +7,8 @@ import {
   FlatList,
   Dimensions,
   Modal,
+  PanResponder,
+  GestureResponderEvent,
 } from 'react-native';
 import { SpeakerDevice, PlaybackState } from '../services/MultiRoomAudioService';
 import { QRCodeView } from '../components/QRCodeView';
@@ -18,11 +20,9 @@ import {
   QueueIcon,
   SettingsIcon,
   DiagnosticsIcon,
-  RewindIcon,
-  FastForwardIcon,
+  QrCodeIcon,
   ThemeToggleIcon,
   SyncIcon,
-  QrCodeIcon,
 } from '../components/Icons';
 
 const { width } = Dimensions.get('window');
@@ -81,6 +81,9 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
   toggleTheme,
 }) => {
   const [showQrModal, setShowQrModal] = useState(false);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [scrubPosMs, setScrubPosMs] = useState(0);
+
   const styles = getStyles(theme);
 
   const roomCode = ipToRoomCode(hostIp);
@@ -105,8 +108,46 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
     }
   };
 
+  const calculatePosFromTouch = (evt: GestureResponderEvent) => {
+    if (!playbackState.durationMs) return 0;
+    const touchX = evt.nativeEvent.locationX;
+    const barWidth = Math.max(1, width - 96);
+    const ratio = Math.max(0, Math.min(1, touchX / barWidth));
+    return Math.round(ratio * playbackState.durationMs);
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponderCapture: () => true,
+      onPanResponderGrant: (evt) => {
+        if (!playbackState.durationMs) return;
+        setIsScrubbing(true);
+        const pos = calculatePosFromTouch(evt);
+        setScrubPosMs(pos);
+      },
+      onPanResponderMove: (evt) => {
+        if (!playbackState.durationMs) return;
+        const pos = calculatePosFromTouch(evt);
+        setScrubPosMs(pos);
+      },
+      onPanResponderRelease: (evt) => {
+        if (!playbackState.durationMs) return;
+        const pos = calculatePosFromTouch(evt);
+        setIsScrubbing(false);
+        onSeek(pos);
+      },
+      onPanResponderTerminate: () => {
+        setIsScrubbing(false);
+      },
+    })
+  ).current;
+
+  const currentDisplayMs = isScrubbing ? scrubPosMs : playbackState.positionMs;
   const progressPercent = playbackState.durationMs > 0
-    ? (playbackState.positionMs / playbackState.durationMs) * 100
+    ? Math.min(100, Math.max(0, (currentDisplayMs / playbackState.durationMs) * 100))
     : 0;
 
   return (
@@ -214,55 +255,53 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
           {playbackState.artist || 'Tap "Queue" to add music'}
         </Text>
 
-        {/* Progress Bar */}
+        {/* Interactive Swipable Progress Bar */}
         <View style={styles.progressContainer}>
-          <View style={styles.progressBarBg}>
-            <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
+          <View style={styles.progressTouchTarget} {...panResponder.panHandlers}>
+            <View style={styles.progressBarBg}>
+              <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
+              {playbackState.durationMs > 0 && (
+                <View
+                  style={[
+                    styles.progressThumb,
+                    {
+                      left: `${progressPercent}%`,
+                      backgroundColor: theme.accent,
+                    },
+                  ]}
+                />
+              )}
+            </View>
           </View>
           <View style={styles.timeLabels}>
-            <Text style={styles.timeText}>{formatTime(playbackState.positionMs)}</Text>
+            <Text style={styles.timeText}>{formatTime(currentDisplayMs)}</Text>
             <Text style={styles.timeText}>{formatTime(playbackState.durationMs)}</Text>
           </View>
         </View>
 
-        {/* Control Buttons */}
+        {/* 3 Master Control Buttons: [Previous] [Play/Pause] [Next] */}
         <View style={styles.controls}>
           {/* Skip Previous Track */}
-          <TouchableOpacity style={styles.controlButton} onPress={onPrevious}>
-            <PreviousIcon color={theme.text} size={16} />
-          </TouchableOpacity>
-
-          {/* Seek Backward 10s */}
-          <TouchableOpacity
-            style={styles.controlButton}
-            onPress={() => onSeek(Math.max(0, playbackState.positionMs - 10000))}
-          >
-            <RewindIcon color={theme.text} size={16} />
+          <TouchableOpacity style={styles.controlButton} onPress={onPrevious} activeOpacity={0.7}>
+            <PreviousIcon color={theme.text} size={18} />
           </TouchableOpacity>
 
           {/* Play / Pause Toggle */}
           <TouchableOpacity
             style={[styles.controlButton, styles.playButton]}
             onPress={onPlayPause}
+            activeOpacity={0.8}
           >
             {playbackState.isPlaying ? (
-              <PauseIcon color="#ffffff" size={22} />
+              <PauseIcon color="#ffffff" size={24} />
             ) : (
-              <PlayIcon color="#ffffff" size={22} />
+              <PlayIcon color="#ffffff" size={24} />
             )}
           </TouchableOpacity>
 
-          {/* Seek Forward 10s */}
-          <TouchableOpacity
-            style={styles.controlButton}
-            onPress={() => onSeek(Math.min(playbackState.durationMs, playbackState.positionMs + 10000))}
-          >
-            <FastForwardIcon color={theme.text} size={16} />
-          </TouchableOpacity>
-
           {/* Skip Next Track */}
-          <TouchableOpacity style={styles.controlButton} onPress={onNext}>
-            <NextIcon color={theme.text} size={16} />
+          <TouchableOpacity style={styles.controlButton} onPress={onNext} activeOpacity={0.7}>
+            <NextIcon color={theme.text} size={18} />
           </TouchableOpacity>
         </View>
       </View>
@@ -595,22 +634,43 @@ const getStyles = (theme: any) =>
       width: '100%',
       marginBottom: 24,
     },
-    progressBarBg: {
-      height: 4,
-      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)',
-      borderRadius: 2,
+    progressTouchTarget: {
       width: '100%',
-      overflow: 'hidden',
+      paddingVertical: 10,
+      justifyContent: 'center',
+    },
+    progressBarBg: {
+      height: 6,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)',
+      borderRadius: 3,
+      width: '100%',
+      position: 'relative',
+      justifyContent: 'center',
     },
     progressBarFill: {
       height: '100%',
       backgroundColor: theme.accent,
-      borderRadius: 2,
+      borderRadius: 3,
+    },
+    progressThumb: {
+      position: 'absolute',
+      width: 16,
+      height: 16,
+      borderRadius: 8,
+      borderWidth: 2.5,
+      borderColor: '#FFFFFF',
+      marginLeft: -8,
+      top: -5,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.3,
+      shadowRadius: 3,
+      elevation: 4,
     },
     timeLabels: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      marginTop: 8,
+      marginTop: 4,
     },
     timeText: {
       color: theme.subText,
@@ -621,7 +681,7 @@ const getStyles = (theme: any) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 16,
+      gap: 32,
     },
     controlButton: {
       width: 44,
