@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { SpeakerDevice, PlaybackState } from '../services/MultiRoomAudioService';
 import { QRCodeView } from '../components/QRCodeView';
-import { MusicVisualizer } from '../components/MusicVisualizer';
 import {
   PlayIcon,
   PauseIcon,
@@ -160,18 +159,18 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>Host Panel</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-            <View style={styles.roomCodeBadge}>
-              <Text style={styles.roomCodeLabel}>ROOM CODE: </Text>
-              <Text style={styles.roomCodeText}>{roomCode}</Text>
+          <View style={styles.badgeRow}>
+            <View style={styles.badgePill}>
+              <Text style={styles.badgePillLabel}>ROOM CODE: </Text>
+              <Text style={styles.badgePillValue}>{roomCode}</Text>
             </View>
             <TouchableOpacity
-              style={styles.qrHeaderBtn}
+              style={styles.badgePillButton}
               onPress={() => setShowQrModal(true)}
               activeOpacity={0.8}
             >
-              <QrCodeIcon color={theme.accent} size={16} />
-              <Text style={[styles.qrHeaderBtnText, { color: theme.accent }]}>QR Code</Text>
+              <QrCodeIcon color={theme.accent} size={14} />
+              <Text style={[styles.badgePillButtonText, { color: theme.accent }]}>QR CODE</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -188,14 +187,22 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       {/* Media Player Card */}
       <View style={styles.playerCard}>
         <View style={styles.artworkPlaceholder}>
-          <MusicVisualizer
-            isPlaying={playbackState.isPlaying}
-            accentColor={theme.accent}
-            textColor={theme.text}
-            size={110}
-          />
+          <View style={styles.artworkRing1}>
+            <View style={styles.artworkRing2}>
+              <View style={styles.artworkRing3}>
+                <View style={styles.speakerIconContainer}>
+                  {/* Custom Speaker Shape */}
+                  <View style={[styles.speakerBase, { backgroundColor: theme.text }]} />
+                  <View style={[styles.speakerCone, { borderRightColor: theme.text }]} />
+                  <View style={[styles.soundWave, { height: 12, opacity: 0.9, backgroundColor: theme.accent }]} />
+                  <View style={[styles.soundWave, { height: 18, opacity: 0.6, backgroundColor: theme.accent }]} />
+                  <View style={[styles.soundWave, { height: 24, opacity: 0.3, backgroundColor: theme.accent }]} />
+                </View>
+              </View>
+            </View>
+          </View>
           <Text style={styles.artworkTitle}>
-            {playbackState.isPlaying ? 'Streaming Audio' : 'Streaming Idle'}
+            {playbackState.isPlaying ? 'Streaming Active' : 'Streaming Idle'}
           </Text>
           <Text style={styles.artworkSubtitle}>SoundSeeder Sync Protocol</Text>
         </View>
@@ -411,26 +418,47 @@ const getStyles = (theme: any) =>
       borderWidth: 1,
       borderColor: theme.cardBorder,
     },
-    roomCodeBadge: {
+    badgeRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 230, 118, 0.05)' : 'rgba(0, 230, 118, 0.08)',
-      borderRadius: 6,
-      paddingVertical: 3,
-      paddingHorizontal: 8,
-      borderWidth: 1,
-      borderColor: theme.statusBar === 'dark-content' ? 'rgba(0, 230, 118, 0.15)' : 'rgba(0, 230, 118, 0.25)',
-      marginTop: 4,
+      gap: 8,
+      marginTop: 6,
     },
-    roomCodeLabel: {
+    badgePill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      height: 28,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 230, 118, 0.06)' : 'rgba(0, 230, 118, 0.12)',
+      borderWidth: 1,
+      borderColor: theme.statusBar === 'dark-content' ? 'rgba(0, 230, 118, 0.2)' : 'rgba(0, 230, 118, 0.35)',
+    },
+    badgePillLabel: {
       fontSize: 10,
       color: theme.subText,
       fontWeight: 'bold',
     },
-    roomCodeText: {
+    badgePillValue: {
       fontSize: 12,
-      color: '#00E676', // Green accent
+      color: '#00E676',
       fontWeight: '900',
+      letterSpacing: 0.5,
+    },
+    badgePillButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      height: 28,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.06)' : 'rgba(138, 43, 226, 0.12)',
+      borderWidth: 1,
+      borderColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.2)' : 'rgba(138, 43, 226, 0.35)',
+    },
+    badgePillButtonText: {
+      fontSize: 10,
+      fontWeight: 'bold',
       letterSpacing: 0.5,
     },
     stopButton: {

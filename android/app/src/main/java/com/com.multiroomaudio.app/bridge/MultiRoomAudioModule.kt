@@ -385,11 +385,11 @@ class MultiRoomAudioModule(private val reactContext: ReactApplicationContext) :
         try {
             val integrator = IntentIntegrator(currentActivity)
             integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
-            integrator.setPrompt("Scan SoundSeeder Host QR Code")
+            integrator.setPrompt("Align Host QR Code inside the frame")
             integrator.setCameraId(0)
             integrator.setBeepEnabled(true)
             integrator.setBarcodeImageEnabled(false)
-            integrator.setOrientationLocked(false)
+            integrator.setOrientationLocked(true)
             integrator.initiateScan()
         } catch (e: Exception) {
             qrScanPromise = null

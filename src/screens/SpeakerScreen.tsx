@@ -7,8 +7,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { PlaybackState, DiagnosticsInfo } from '../services/MultiRoomAudioService';
-import { DiagnosticsIcon, SettingsIcon, ThemeToggleIcon } from '../components/Icons';
-import { MusicVisualizer } from '../components/MusicVisualizer';
+import { DiagnosticsIcon, SettingsIcon, ThemeToggleIcon, LargeSpeakerIcon } from '../components/Icons';
 
 const { width } = Dimensions.get('window');
 
@@ -81,12 +80,21 @@ export const SpeakerScreen: React.FC<SpeakerScreenProps> = ({
 
       {/* Audio Wave / Speaker Glowing Circle */}
       <View style={styles.audioWaveContainer}>
-        <MusicVisualizer
-          isPlaying={playbackState.isPlaying}
-          accentColor={getStatusColor()}
-          textColor={theme.text}
-          size={140}
-        />
+        <View
+          style={[
+            styles.glowOuterCircle,
+            playbackState.isPlaying && { borderColor: getStatusColor() },
+          ]}
+        >
+          <View
+            style={[
+              styles.glowInnerCircle,
+              playbackState.isPlaying && { backgroundColor: getStatusColor() + '20' },
+            ]}
+          >
+            <LargeSpeakerIcon color={playbackState.isPlaying ? getStatusColor() : theme.text} size={48} />
+          </View>
+        </View>
       </View>
 
       {/* Playback Details */}
