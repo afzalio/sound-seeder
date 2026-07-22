@@ -124,12 +124,28 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
     return Math.round(ratio * duration);
   };
 
+  const isTouchNearThumb = (evt: GestureResponderEvent) => {
+    const duration = playbackStateRef.current.durationMs;
+    const actualWidth = barWidthRef.current || Math.max(1, width - 96);
+    if (!duration || actualWidth <= 0) return false;
+
+    const currentPosMs = playbackStateRef.current.positionMs;
+    const currentRatio = Math.max(0, Math.min(1, currentPosMs / duration));
+    const thumbX = currentRatio * actualWidth;
+
+    const touchX = evt.nativeEvent.locationX;
+
+    // Allow a touch radius threshold around the thumb ball (36px radius = 72px touch target)
+    const HIT_RADIUS = 36;
+    return Math.abs(touchX - thumbX) <= HIT_RADIUS;
+  };
+
   const panResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
+      onStartShouldSetPanResponder: (evt) => isTouchNearThumb(evt),
+      onStartShouldSetPanResponderCapture: (evt) => isTouchNearThumb(evt),
+      onMoveShouldSetPanResponder: (evt) => isTouchNearThumb(evt),
+      onMoveShouldSetPanResponderCapture: (evt) => isTouchNearThumb(evt),
       onPanResponderGrant: (evt) => {
         if (!playbackStateRef.current.durationMs) return;
         setIsScrubbing(true);
@@ -272,7 +288,7 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
             }}
             {...panResponder.panHandlers}
           >
-            <View style={styles.progressBarBg}>
+            <View style={styles.progressBarBg} pointerEvents="none">
               <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]} />
               {playbackState.durationMs > 0 && (
                 <View
@@ -282,6 +298,7 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
                       left: `${progressPercent}%`,
                       backgroundColor: theme.accent,
                     },
+                    isScrubbing && styles.progressThumbActive,
                   ]}
                 />
               )}
@@ -680,6 +697,11 @@ const getStyles = (theme: any) =>
       shadowOpacity: 0.3,
       shadowRadius: 3,
       elevation: 4,
+    },
+    progressThumbActive: {
+      transform: [{ scale: 1.3 }],
+      shadowRadius: 6,
+      elevation: 8,
     },
     timeLabels: {
       flexDirection: 'row',
