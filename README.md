@@ -4,7 +4,7 @@ Stream local audio in perfect, sub-millisecond synchronization from one Host And
 
 ---
 
-### 📲 [Download Pre-compiled Android APK (v1.2 Release)](https://github.com/afzalio/sound-seeder/raw/main/releases/sound-seeder-v1.2.apk)
+### 📲 [Download Pre-compiled Android APK](https://github.com/afzalio/sound-seeder/raw/main/releases/sound-seeder-v1.0.apk)
 
 > *Compatible with Android 8.0 (API level 26 / SDK 24+) and above. Simply download the APK directly to your device, install, and start streaming!*
 
