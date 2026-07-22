@@ -124,8 +124,9 @@
 
         <TextView
             android:id="@+id/tv_title"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:text="Align Host QR Code inside the frame"
             android:textColor="#FFFFFFFF"
             android:textSize="16sp"
@@ -134,8 +135,9 @@
             android:textAlignment="center" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="6dp"
             android:text="SoundSeeder Automatic Sync Connection"
             android:textColor="#B0B0CC"
