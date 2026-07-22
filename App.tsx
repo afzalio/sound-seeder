@@ -40,22 +40,23 @@ function App() {
   const [deviceName, setDeviceName] = useState('Android Device');
   const [bufferSizeMs, setBufferSizeMs] = useState(500); // 500ms balanced default
   const [allowLocalPlayback, setAllowLocalPlayback] = useState(true);
-  const [isLightTheme, setIsLightTheme] = useState(false);
+  const [isLightTheme, setIsLightTheme] = useState(true);
+  const [accentColor, setAccentColor] = useState('#8A2BE2'); // Default Neon Purple
 
   const theme = {
-    background: isLightTheme ? '#f5f5f7' : '#0a0a0c',
-    text: isLightTheme ? '#1c1c1e' : '#ffffff',
-    subText: isLightTheme ? '#6c6c70' : '#a0a0ab',
+    background: isLightTheme ? '#f8f9fa' : '#0a0a0c',
+    text: isLightTheme ? '#1a1a1e' : '#ffffff',
+    subText: isLightTheme ? '#6e6e73' : '#a0a0ab',
     cardBg: isLightTheme ? '#ffffff' : 'rgba(255, 255, 255, 0.04)',
     cardBorder: isLightTheme ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)',
-    accent: '#8A2BE2', // Neon Purple
-    accentText: isLightTheme ? '#8A2BE2' : '#ffffff',
+    accent: accentColor,
+    accentText: isLightTheme ? accentColor : '#ffffff',
     inputBg: isLightTheme ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.4)',
     inputBorder: isLightTheme ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.15)',
     blob1: isLightTheme ? 'rgba(138, 43, 226, 0.04)' : 'rgba(138, 43, 226, 0.15)',
     blob2: isLightTheme ? 'rgba(255, 0, 127, 0.03)' : 'rgba(255, 0, 127, 0.12)',
     statusBar: isLightTheme ? 'dark-content' : 'light-content',
-    statusBg: isLightTheme ? '#f5f5f7' : '#0a0a0c',
+    statusBg: isLightTheme ? '#f8f9fa' : '#0a0a0c',
     divider: isLightTheme ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)',
   };
 
@@ -116,7 +117,7 @@ function App() {
     const requestPermissions = async () => {
       if (Platform.OS === 'android') {
         try {
-          const permissionsToRequest = [];
+          const permissionsToRequest: (typeof PermissionsAndroid.PERMISSIONS[keyof typeof PermissionsAndroid.PERMISSIONS])[] = [];
           
           // Android 13+ Notification Permission for Foreground Service
           if (Platform.Version >= 33) {
@@ -576,6 +577,8 @@ function App() {
             setBufferSizeMs={setBufferSizeMs}
             allowLocalPlayback={allowLocalPlayback}
             setAllowLocalPlayback={setAllowLocalPlayback}
+            accentColor={accentColor}
+            setAccentColor={setAccentColor}
             onBack={navigateBack}
             theme={theme}
             toggleTheme={toggleTheme}

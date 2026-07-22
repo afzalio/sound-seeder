@@ -7,7 +7,8 @@ import {
   Dimensions,
 } from 'react-native';
 import { PlaybackState, DiagnosticsInfo } from '../services/MultiRoomAudioService';
-import { DiagnosticsIcon, SettingsIcon, ThemeToggleIcon, LargeSpeakerIcon } from '../components/Icons';
+import { DiagnosticsIcon, SettingsIcon, ThemeToggleIcon } from '../components/Icons';
+import { MusicVisualizer } from '../components/MusicVisualizer';
 
 const { width } = Dimensions.get('window');
 
@@ -80,21 +81,12 @@ export const SpeakerScreen: React.FC<SpeakerScreenProps> = ({
 
       {/* Audio Wave / Speaker Glowing Circle */}
       <View style={styles.audioWaveContainer}>
-        <View
-          style={[
-            styles.glowOuterCircle,
-            playbackState.isPlaying && { borderColor: getStatusColor() },
-          ]}
-        >
-          <View
-            style={[
-              styles.glowInnerCircle,
-              playbackState.isPlaying && { backgroundColor: getStatusColor() + '20' },
-            ]}
-          >
-            <LargeSpeakerIcon color={playbackState.isPlaying ? getStatusColor() : theme.text} size={48} />
-          </View>
-        </View>
+        <MusicVisualizer
+          isPlaying={playbackState.isPlaying}
+          accentColor={getStatusColor()}
+          textColor={theme.text}
+          size={140}
+        />
       </View>
 
       {/* Playback Details */}
@@ -148,13 +140,6 @@ export const SpeakerScreen: React.FC<SpeakerScreenProps> = ({
           <Text style={styles.tabText}>Diagnostics</Text>
         </TouchableOpacity>
       </View>
-
-      {/* Developer Badge Footer */}
-      <View style={styles.devFooter}>
-        <Text style={styles.devText}>Developed by </Text>
-        <Text style={styles.devName}>Afzal Ali </Text>
-        <Text style={styles.devGithub}>(@afzalio)</Text>
-      </View>
     </View>
   );
 };
@@ -174,7 +159,6 @@ const getStyles = (theme: any) =>
       height: 250,
       borderRadius: 125,
       backgroundColor: theme.blob2,
-      blurRadius: 50,
     },
     header: {
       flexDirection: 'row',
@@ -334,29 +318,5 @@ const getStyles = (theme: any) =>
       fontSize: 12,
       color: theme.subText,
       fontWeight: '600',
-    },
-    devFooter: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 12,
-      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
-      borderTopWidth: 1,
-      borderTopColor: theme.cardBorder,
-    },
-    devText: {
-      fontSize: 10,
-      color: theme.subText,
-      opacity: 0.7,
-    },
-    devName: {
-      fontSize: 10,
-      color: theme.text,
-      fontWeight: 'bold',
-    },
-    devGithub: {
-      fontSize: 9,
-      color: theme.accent,
-      fontWeight: 'bold',
     },
   });

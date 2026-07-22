@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -6,8 +6,11 @@ import {
   TouchableOpacity,
   FlatList,
   Dimensions,
+  Modal,
 } from 'react-native';
 import { SpeakerDevice, PlaybackState } from '../services/MultiRoomAudioService';
+import { QRCodeView } from '../components/QRCodeView';
+import { MusicVisualizer } from '../components/MusicVisualizer';
 import {
   PlayIcon,
   PauseIcon,
@@ -20,6 +23,7 @@ import {
   FastForwardIcon,
   ThemeToggleIcon,
   SyncIcon,
+  QrCodeIcon,
 } from '../components/Icons';
 
 const { width } = Dimensions.get('window');
@@ -77,7 +81,10 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
   theme,
   toggleTheme,
 }) => {
+  const [showQrModal, setShowQrModal] = useState(false);
   const styles = getStyles(theme);
+
+  const roomCode = ipToRoomCode(hostIp);
 
   const formatTime = (ms: number) => {
     const totalSecs = Math.floor(ms / 1000);
@@ -108,13 +115,64 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       {/* Decorative Blob */}
       <View style={styles.neonBlob} />
 
+      {/* QR Code Modal Overlay */}
+      <Modal
+        visible={showQrModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowQrModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Host QR Code</Text>
+            <Text style={styles.modalSubtitle}>
+              Scan with SoundSeeder on speaker devices to join automatically
+            </Text>
+
+            <View style={styles.qrContainer}>
+              <QRCodeView
+                value={roomCode || hostIp}
+                size={220}
+                color={theme.statusBar === 'dark-content' ? '#1c1c1e' : '#000000'}
+                backgroundColor="#FFFFFF"
+              />
+            </View>
+
+            <View style={styles.modalCodeRow}>
+              <Text style={styles.modalCodeLabel}>ROOM CODE: </Text>
+              <Text style={styles.modalCodeValue}>{roomCode}</Text>
+            </View>
+
+            <Text style={styles.modalIpText}>Host IP: {hostIp}</Text>
+
+            <TouchableOpacity
+              style={[styles.closeModalBtn, { backgroundColor: theme.accent }]}
+              onPress={() => setShowQrModal(false)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.closeModalBtnText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Header */}
       <View style={styles.header}>
         <View>
           <Text style={styles.headerTitle}>Host Panel</Text>
-          <View style={styles.roomCodeBadge}>
-            <Text style={styles.roomCodeLabel}>ROOM CODE: </Text>
-            <Text style={styles.roomCodeText}>{ipToRoomCode(hostIp)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            <View style={styles.roomCodeBadge}>
+              <Text style={styles.roomCodeLabel}>ROOM CODE: </Text>
+              <Text style={styles.roomCodeText}>{roomCode}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.qrHeaderBtn}
+              onPress={() => setShowQrModal(true)}
+              activeOpacity={0.8}
+            >
+              <QrCodeIcon color={theme.accent} size={16} />
+              <Text style={[styles.qrHeaderBtnText, { color: theme.accent }]}>QR Code</Text>
+            </TouchableOpacity>
           </View>
         </View>
         <View style={styles.headerRight}>
@@ -130,21 +188,15 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
       {/* Media Player Card */}
       <View style={styles.playerCard}>
         <View style={styles.artworkPlaceholder}>
-          <View style={styles.artworkRing1}>
-            <View style={styles.artworkRing2}>
-              <View style={styles.artworkRing3}>
-                <View style={styles.speakerIconContainer}>
-                  {/* Custom Speaker Shape */}
-                  <View style={[styles.speakerBase, { backgroundColor: theme.text }]} />
-                  <View style={[styles.speakerCone, { borderRightColor: theme.text }]} />
-                  <View style={[styles.soundWave, { height: 12, opacity: 0.9, backgroundColor: theme.accent }]} />
-                  <View style={[styles.soundWave, { height: 18, opacity: 0.6, backgroundColor: theme.accent }]} />
-                  <View style={[styles.soundWave, { height: 24, opacity: 0.3, backgroundColor: theme.accent }]} />
-                </View>
-              </View>
-            </View>
-          </View>
-          <Text style={styles.artworkTitle}>Streaming Active</Text>
+          <MusicVisualizer
+            isPlaying={playbackState.isPlaying}
+            accentColor={theme.accent}
+            textColor={theme.text}
+            size={110}
+          />
+          <Text style={styles.artworkTitle}>
+            {playbackState.isPlaying ? 'Streaming Audio' : 'Streaming Idle'}
+          </Text>
           <Text style={styles.artworkSubtitle}>SoundSeeder Sync Protocol</Text>
         </View>
 
@@ -309,19 +361,12 @@ export const HostDashboardScreen: React.FC<HostDashboardScreenProps> = ({
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>No Speakers Connected</Text>
             <Text style={styles.emptySubtitle}>
-              Joiners can type Room Code "{ipToRoomCode(hostIp)}" to link up.
+              Joiners can type Room Code "{ipToRoomCode(hostIp)}" or scan QR Code to link up.
             </Text>
           </View>
         }
         contentContainerStyle={styles.listContent}
       />
-
-      {/* Developer Badge Footer */}
-      <View style={styles.devFooter}>
-        <Text style={styles.devText}>Developed by </Text>
-        <Text style={styles.devName}>Afzal Ali </Text>
-        <Text style={styles.devGithub}>(@afzalio)</Text>
-      </View>
     </View>
   );
 };
@@ -341,7 +386,6 @@ const getStyles = (theme: any) =>
       height: 250,
       borderRadius: 125,
       backgroundColor: theme.blob1,
-      blurRadius: 50,
     },
     header: {
       flexDirection: 'row',
@@ -746,28 +790,95 @@ const getStyles = (theme: any) =>
       paddingHorizontal: 20,
       opacity: 0.8,
     },
-    devFooter: {
+    qrHeaderBtn: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 4,
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.08)' : 'rgba(138, 43, 226, 0.15)',
+      borderRadius: 6,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+      borderWidth: 1,
+      borderColor: theme.statusBar === 'dark-content' ? 'rgba(138, 43, 226, 0.2)' : 'rgba(138, 43, 226, 0.35)',
+    },
+    qrHeaderBtnText: {
+      fontSize: 11,
+      fontWeight: 'bold',
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.75)',
       justifyContent: 'center',
-      paddingVertical: 12,
-      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
-      borderTopWidth: 1,
-      borderTopColor: theme.cardBorder,
+      alignItems: 'center',
+      padding: 24,
     },
-    devText: {
-      fontSize: 10,
-      color: theme.subText,
-      opacity: 0.7,
+    modalCard: {
+      width: '100%',
+      maxWidth: 340,
+      backgroundColor: theme.statusBar === 'dark-content' ? '#ffffff' : '#1c1c1e',
+      borderRadius: 24,
+      padding: 24,
+      alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: 0.3,
+      shadowRadius: 24,
+      elevation: 10,
     },
-    devName: {
-      fontSize: 10,
-      color: theme.text,
+    modalTitle: {
+      fontSize: 20,
       fontWeight: 'bold',
+      color: theme.statusBar === 'dark-content' ? '#1c1c1e' : '#ffffff',
     },
-    devGithub: {
-      fontSize: 9,
-      color: theme.accent,
+    modalSubtitle: {
+      fontSize: 12,
+      color: theme.statusBar === 'dark-content' ? '#6c6c70' : '#a0a0ab',
+      textAlign: 'center',
+      marginTop: 4,
+      marginBottom: 20,
+      lineHeight: 16,
+    },
+    qrContainer: {
+      padding: 12,
+      backgroundColor: '#ffffff',
+      borderRadius: 16,
+      marginBottom: 16,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.1,
+      shadowRadius: 8,
+      elevation: 2,
+    },
+    modalCodeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    modalCodeLabel: {
+      fontSize: 12,
       fontWeight: 'bold',
+      color: theme.statusBar === 'dark-content' ? '#6c6c70' : '#a0a0ab',
+    },
+    modalCodeValue: {
+      fontSize: 18,
+      fontWeight: '900',
+      color: '#00E676',
+      letterSpacing: 1,
+    },
+    modalIpText: {
+      fontSize: 12,
+      color: theme.statusBar === 'dark-content' ? '#6c6c70' : '#a0a0ab',
+      marginBottom: 20,
+    },
+    closeModalBtn: {
+      width: '100%',
+      borderRadius: 12,
+      paddingVertical: 14,
+      alignItems: 'center',
+    },
+    closeModalBtnText: {
+      color: '#ffffff',
+      fontWeight: 'bold',
+      fontSize: 15,
     },
   });

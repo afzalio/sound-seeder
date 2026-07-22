@@ -182,7 +182,6 @@ const getStyles = (theme: any) =>
       height: 250,
       borderRadius: 125,
       backgroundColor: theme.blob1,
-      blurRadius: 50,
     },
     header: {
       flexDirection: 'row',

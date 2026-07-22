@@ -9,9 +9,11 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  PermissionsAndroid,
+  ToastAndroid,
 } from 'react-native';
-import { DiscoveredHost } from '../services/MultiRoomAudioService';
-import { BackIcon, ThemeToggleIcon } from '../components/Icons';
+import { DiscoveredHost, MultiRoomAudioService } from '../services/MultiRoomAudioService';
+import { BackIcon, ThemeToggleIcon, QrCodeIcon } from '../components/Icons';
 
 // Decodes Room Code back to IPv4 Address
 const roomCodeToIp = (code: string): string => {
@@ -84,6 +86,40 @@ export const FindHostScreen: React.FC<FindHostScreenProps> = ({
     }
   };
 
+  const handleScanQrPress = async () => {
+    try {
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.CAMERA,
+          {
+            title: 'Camera Permission',
+            message: 'SoundSeeder requires camera access to scan Host QR codes.',
+            buttonPositive: 'Grant',
+            buttonNegative: 'Cancel',
+          }
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          ToastAndroid.show('Camera permission denied', ToastAndroid.SHORT);
+          return;
+        }
+      }
+      const code = await MultiRoomAudioService.scanQrCode();
+      if (code) {
+        const ip = roomCodeToIp(code);
+        if (ip && /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ip)) {
+          onManualConnect(ip);
+          ToastAndroid.show(`Connecting to ${ip}...`, ToastAndroid.SHORT);
+        } else {
+          ToastAndroid.show(`Invalid Host QR Code: ${code}`, ToastAndroid.SHORT);
+        }
+      }
+    } catch (err: any) {
+      if (err.message && !err.message.includes('cancelled')) {
+        ToastAndroid.show(`QR Scan Error: ${err.message}`, ToastAndroid.LONG);
+      }
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -111,6 +147,26 @@ export const FindHostScreen: React.FC<FindHostScreenProps> = ({
         keyExtractor={(item) => item.ip}
         ListHeaderComponent={
           <View style={styles.contentContainer}>
+            {/* Scan QR Code Button Card */}
+            <TouchableOpacity
+              style={[styles.card, styles.qrScanCard]}
+              onPress={handleScanQrPress}
+              activeOpacity={0.8}
+            >
+              <View style={styles.qrScanContent}>
+                <View style={[styles.qrIconBadge, { backgroundColor: theme.accent }]}>
+                  <QrCodeIcon color="#ffffff" size={24} />
+                </View>
+                <View style={styles.qrScanTextCol}>
+                  <Text style={styles.qrScanTitle}>Scan Host QR Code</Text>
+                  <Text style={styles.qrScanSubtitle}>
+                    Point camera at Host's panel QR code to join instantly
+                  </Text>
+                </View>
+                <Text style={[styles.qrScanArrow, { color: theme.accent }]}>Scan →</Text>
+              </View>
+            </TouchableOpacity>
+
             {/* Manual Room Code Card */}
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Join by Room Code</Text>
@@ -182,13 +238,6 @@ export const FindHostScreen: React.FC<FindHostScreenProps> = ({
         }
         contentContainerStyle={styles.listContainer}
       />
-
-      {/* Developer Badge Footer */}
-      <View style={styles.devFooter}>
-        <Text style={styles.devText}>Developed by </Text>
-        <Text style={styles.devName}>Afzal Ali </Text>
-        <Text style={styles.devGithub}>(@afzalio)</Text>
-      </View>
     </KeyboardAvoidingView>
   );
 };
@@ -207,7 +256,6 @@ const getStyles = (theme: any) =>
       height: 250,
       borderRadius: 125,
       backgroundColor: theme.blob1,
-      blurRadius: 50,
     },
     header: {
       flexDirection: 'row',
@@ -394,28 +442,40 @@ const getStyles = (theme: any) =>
       lineHeight: 18,
       opacity: 0.8,
     },
-    devFooter: {
+    qrScanCard: {
+      borderWidth: 1.5,
+      borderColor: theme.accent + '40',
+      marginBottom: 16,
+    },
+    qrScanContent: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 12,
+    },
+    qrIconBadge: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
       justifyContent: 'center',
-      paddingVertical: 12,
-      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
-      borderTopWidth: 1,
-      borderTopColor: theme.cardBorder,
+      alignItems: 'center',
     },
-    devText: {
-      fontSize: 10,
-      color: theme.subText,
-      opacity: 0.7,
+    qrScanTextCol: {
+      flex: 1,
     },
-    devName: {
-      fontSize: 10,
-      color: theme.text,
+    qrScanTitle: {
+      fontSize: 15,
       fontWeight: 'bold',
+      color: theme.text,
     },
-    devGithub: {
-      fontSize: 9,
-      color: theme.accent,
+    qrScanSubtitle: {
+      fontSize: 11,
+      color: theme.subText,
+      marginTop: 2,
+      lineHeight: 15,
+      opacity: 0.85,
+    },
+    qrScanArrow: {
+      fontSize: 13,
       fontWeight: 'bold',
     },
   });

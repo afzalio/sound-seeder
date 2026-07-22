@@ -100,14 +100,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <View style={styles.footerContainer}>
           <Text style={styles.footerText}>Wi-Fi or Hotspot Network required</Text>
           <Text style={styles.versionText}>Protocol Version 1.0 (v1)</Text>
-          
-          <View style={styles.devContainer}>
-            <Text style={styles.devText}>Developed by</Text>
-            <View style={styles.devBadge}>
-              <Text style={styles.devName}>Afzal Ali</Text>
-              <Text style={styles.devGithub}>@afzalio</Text>
-            </View>
-          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -145,7 +137,6 @@ const getStyles = (theme: any) =>
       height: 250,
       borderRadius: 125,
       backgroundColor: theme.blob1,
-      blurRadius: 50,
     },
     neonBlob2: {
       position: 'absolute',
@@ -155,7 +146,6 @@ const getStyles = (theme: any) =>
       height: 300,
       borderRadius: 150,
       backgroundColor: theme.blob2,
-      blurRadius: 60,
     },
     headerContainer: {
       alignItems: 'center',

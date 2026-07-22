@@ -115,13 +115,14 @@ class AudioEngine(
         // 2. Start TCP Control Server on default port 8080
         tcpServer = TcpControlServer(
             port = 8080,
+            getStreamEpoch = { streamEpoch },
             onSpeakerJoined = { clientId, devName, ip, udpPort ->
                 connectedSpeakers.add(TcpControlServer.ConnectedSpeaker(clientId, devName, ip, udpPort))
                 udpSender?.addSpeaker(clientId, ip, udpPort)
                 reportSpeakerList()
                 
-                // Catch up newly joined speaker if music is currently playing
-                if (isPlaying.get() && currentTrackUri.isNotEmpty()) {
+                // Catch up newly joined speaker if a track is selected or playing
+                if (currentTrackName.isNotEmpty()) {
                     val trackMsg = ControlMessage.createTrackChanged(
                         trackId = currentTrackId,
                         name = currentTrackName,
@@ -133,22 +134,24 @@ class AudioEngine(
                     )
                     tcpServer?.sendToClient(clientId, trackMsg)
                     
-                    val currentPos = if (!allowLocalPlayback) {
-                        if (isPlaying.get() && localPlayStartNanos != -1L) {
-                            val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
-                            Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
-                        } else 0L
-                    } else {
-                        audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+                    if (isPlaying.get()) {
+                        val currentPos = if (!allowLocalPlayback) {
+                            if (localPlayStartNanos != -1L) {
+                                val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
+                                Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
+                            } else 0L
+                        } else {
+                            audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
+                        }
+                        
+                        val safetyBufferNanos = bufferSizeMs * 1_000_000L
+                        val scheduledResume = System.nanoTime() + safetyBufferNanos
+                        val seekMsg = ControlMessage.createSeek(currentPos.toInt(), scheduledResume, streamEpoch)
+                        
+                        mainHandler.postDelayed({
+                            tcpServer?.sendToClient(clientId, seekMsg)
+                        }, 300)
                     }
-                    
-                    val safetyBufferNanos = bufferSizeMs * 1_000_000L
-                    val scheduledResume = System.nanoTime() + safetyBufferNanos
-                    val seekMsg = ControlMessage.createSeek(currentPos.toInt(), scheduledResume, streamEpoch)
-                    
-                    mainHandler.postDelayed({
-                        tcpServer?.sendToClient(clientId, seekMsg)
-                    }, 400)
                 }
             },
             onSpeakerLeft = { clientId ->
@@ -495,6 +498,10 @@ class AudioEngine(
                 onEventTriggered("onPlaybackStateChanged", map.toString())
             }
             "PLAY_AT" -> {
+                if (commandEpoch != -1) {
+                    streamEpoch = commandEpoch
+                    udpReceiver?.currentStreamEpoch = commandEpoch
+                }
                 val presentationTimeNanos = params.getLong("presentationTimeNanos")
                 val localStartTime = clockSynchronizer.hostToLocalTime(presentationTimeNanos)
                 
@@ -552,30 +559,11 @@ class AudioEngine(
         if (role != "Host") return
         Log.d(TAG, "Host triggered manual resynchronization")
         
-        // 1. Fetch current playback position (with fallback if local playback is off)
-        val currentPos = if (!allowLocalPlayback) {
-            if (isPlaying.get() && localPlayStartNanos != -1L) {
-                val elapsed = (System.nanoTime() - localPlayStartNanos) / 1_000_000L
-                Math.max(0, Math.min(currentTrackDurationMs.toLong(), elapsed))
-            } else 0L
-        } else {
-            audioTrackPlayer?.getActualPlaybackPositionMs() ?: 0L
-        }
-
-        // 2. Broadcast resync request to all speakers to reset NTP calculations and trigger rapid sync queries
         val resyncMsg = JSONObject().apply {
             put("type", "FORCE_RESYNC")
             put("streamEpoch", streamEpoch)
         }
         tcpServer?.broadcast(resyncMsg)
-        
-        // 3. Pause playback while speakers calibrate their clocks
-        pause()
-        
-        // 4. After 1600ms (sufficient window for speakers to complete 10 rapid sync pings), seek to saved position and resume
-        mainHandler.postDelayed({
-            seek(currentPos.toInt())
-        }, 1600)
     }
 
     private fun cleanupPlayer() {

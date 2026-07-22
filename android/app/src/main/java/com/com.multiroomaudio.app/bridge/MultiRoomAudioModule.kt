@@ -15,6 +15,7 @@ import com.multiroomaudio.app.audio.AudioEngine
 import com.multiroomaudio.app.service.PlaybackForegroundService
 import org.json.JSONArray
 import org.json.JSONObject
+import com.google.zxing.integration.android.IntentIntegrator
 
 class MultiRoomAudioModule(private val reactContext: ReactApplicationContext) :
     ReactContextBaseJavaModule(reactContext) {
@@ -23,12 +24,25 @@ class MultiRoomAudioModule(private val reactContext: ReactApplicationContext) :
     private var audioEngine: AudioEngine? = null
     
     private var pickerPromise: Promise? = null
+    private var qrScanPromise: Promise? = null
     private val REQUEST_CODE_PICK_AUDIO = 9002
 
     override fun getName(): String = "MultiRoomAudioModule"
 
     private val activityEventListener = object : BaseActivityEventListener() {
         override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+            val qrResult = IntentIntegrator.parseActivityResult(requestCode, resultCode, data)
+            if (qrResult != null && qrScanPromise != null) {
+                val promise = qrScanPromise
+                qrScanPromise = null
+                if (qrResult.contents != null) {
+                    promise?.resolve(qrResult.contents)
+                } else {
+                    promise?.reject("SCAN_CANCELLED", "User cancelled QR scan")
+                }
+                return
+            }
+
             if (requestCode == REQUEST_CODE_PICK_AUDIO) {
                 val promise = pickerPromise ?: return
                 pickerPromise = null
@@ -355,6 +369,31 @@ class MultiRoomAudioModule(private val reactContext: ReactApplicationContext) :
             promise.resolve(null)
         } catch (e: Exception) {
             promise.reject("MANUAL_SYNC_FAILED", e.message, e)
+        }
+    }
+
+    @ReactMethod
+    fun scanQrCode(promise: Promise) {
+        val currentActivity = reactContext.currentActivity
+        if (currentActivity == null) {
+            promise.reject("NO_ACTIVITY", "Activity doesn't exist")
+            return
+        }
+
+        qrScanPromise = promise
+
+        try {
+            val integrator = IntentIntegrator(currentActivity)
+            integrator.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+            integrator.setPrompt("Scan SoundSeeder Host QR Code")
+            integrator.setCameraId(0)
+            integrator.setBeepEnabled(true)
+            integrator.setBarcodeImageEnabled(false)
+            integrator.setOrientationLocked(false)
+            integrator.initiateScan()
+        } catch (e: Exception) {
+            qrScanPromise = null
+            promise.reject("SCAN_ERROR", e.message, e)
         }
     }
 }

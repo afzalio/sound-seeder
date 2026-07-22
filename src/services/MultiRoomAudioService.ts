@@ -205,6 +205,10 @@ const mockModule = {
   },
   triggerManualSync: async (): Promise<void> => {
     console.log('[MOCK] Triggering manual resync');
+  },
+  scanQrCode: async (): Promise<string> => {
+    console.log('[MOCK] Scanning QR Code...');
+    return '192.168.1.5';
   }
 };
 
@@ -290,6 +294,9 @@ export const MultiRoomAudioService = {
   },
   triggerManualSync: (): Promise<void> => {
     return activeModule.triggerManualSync();
+  },
+  scanQrCode: (): Promise<string> => {
+    return activeModule.scanQrCode();
   },
 
   // Event Subscription

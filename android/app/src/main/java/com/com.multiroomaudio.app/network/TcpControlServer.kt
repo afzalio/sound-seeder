@@ -12,6 +12,7 @@ import java.util.concurrent.Executors
 
 class TcpControlServer(
     private val port: Int,
+    private val getStreamEpoch: () -> Int = { 1 },
     private val onSpeakerJoined: (clientId: String, deviceName: String, ip: String, udpPort: Int) -> Unit,
     private val onSpeakerLeft: (clientId: String) -> Unit,
     private val onStatusReceived: (clientId: String, status: JSONObject) -> Unit
@@ -120,7 +121,7 @@ class TcpControlServer(
                 bufferMs = 500,
                 sampleRate = 48000,
                 channels = 2,
-                epoch = 1
+                epoch = getStreamEpoch()
             )
             ControlMessage.write(outputStream, acceptJson)
 

@@ -7,6 +7,7 @@ import {
   TextInput,
   Switch,
   ScrollView,
+  Linking,
 } from 'react-native';
 import { BackIcon, ThemeToggleIcon } from '../components/Icons';
 
@@ -17,6 +18,8 @@ interface SettingsScreenProps {
   setBufferSizeMs: (size: number) => void;
   allowLocalPlayback: boolean;
   setAllowLocalPlayback: (allow: boolean) => void;
+  accentColor: string;
+  setAccentColor: (color: string) => void;
   onBack: () => void;
   theme: any;
   toggleTheme: () => void;
@@ -29,6 +32,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   setBufferSizeMs,
   allowLocalPlayback,
   setAllowLocalPlayback,
+  accentColor,
+  setAccentColor,
   onBack,
   theme,
   toggleTheme,
@@ -41,6 +46,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     { label: 'Stable (800ms)', value: 800, desc: 'Compensates for network spikes' },
     { label: 'Safe (1200ms)', value: 1200, desc: 'Maximum latency, best connection reliability' },
   ];
+
+  const colorSwatches = [
+    { name: 'Neon Purple', color: '#8A2BE2' },
+    { name: 'Ocean Blue', color: '#007AFF' },
+    { name: 'Emerald Green', color: '#00E676' },
+    { name: 'Neon Pink', color: '#FF007F' },
+    { name: 'Sunset Orange', color: '#FF9500' },
+    { name: 'Crimson Red', color: '#FF3B30' },
+    { name: 'Cyber Cyan', color: '#00E5FF' },
+  ];
+
+  const handleOpenGithub = () => {
+    Linking.openURL('https://github.com/afzalio').catch((err) =>
+      console.warn('Could not open URL:', err)
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -61,7 +82,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Device Name Setting */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Device Name</Text>
+          <Text style={styles.sectionTitle}>Device Identity Name</Text>
           <Text style={styles.sectionDesc}>
             Specify how this device appears to others on the local network.
           </Text>
@@ -72,6 +93,41 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             placeholder="Enter device name..."
             placeholderTextColor={theme.subText}
           />
+        </View>
+
+        {/* Theme Accent Color Selector */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Theme Accent Color</Text>
+          <Text style={styles.sectionDesc}>
+            Choose your custom theme accent color for controls, highlights, and buttons.
+          </Text>
+
+          <View style={styles.swatchGrid}>
+            {colorSwatches.map((item) => {
+              const isSelected = accentColor === item.color;
+              return (
+                <TouchableOpacity
+                  key={item.color}
+                  style={[
+                    styles.swatchItem,
+                    isSelected && { borderColor: item.color, borderWidth: 2 },
+                  ]}
+                  onPress={() => setAccentColor(item.color)}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.swatchCircle, { backgroundColor: item.color }]} />
+                  <Text
+                    style={[
+                      styles.swatchName,
+                      isSelected && { color: theme.text, fontWeight: 'bold' },
+                    ]}
+                  >
+                    {item.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
 
         {/* Local Playback Setting */}
@@ -86,7 +142,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <Switch
               value={allowLocalPlayback}
               onValueChange={setAllowLocalPlayback}
-              trackColor={{ false: 'rgba(255, 255, 255, 0.08)', true: theme.accent + '60' }}
+              trackColor={{ false: 'rgba(0, 0, 0, 0.1)', true: theme.accent + '60' }}
               thumbColor={allowLocalPlayback ? theme.accent : '#888899'}
             />
           </View>
@@ -129,14 +185,33 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             })}
           </View>
         </View>
-      </ScrollView>
 
-      {/* Developer Badge Footer */}
-      <View style={styles.devFooter}>
-        <Text style={styles.devText}>Developed by </Text>
-        <Text style={styles.devName}>Afzal Ali </Text>
-        <Text style={styles.devGithub}>(@afzalio)</Text>
-      </View>
+        {/* About Developer Section */}
+        <View style={[styles.card, styles.aboutDevCard]}>
+          <View style={styles.aboutHeaderRow}>
+            <View style={[styles.devAvatar, { backgroundColor: theme.accent }]}>
+              <Text style={styles.devAvatarText}>AA</Text>
+            </View>
+            <View style={styles.aboutHeaderText}>
+              <Text style={styles.aboutDevTitle}>About Developer</Text>
+              <Text style={styles.devFullName}>Afzal Ali</Text>
+              <Text style={styles.devGitUser}>GitHub Profile: @afzalio</Text>
+            </View>
+          </View>
+          <Text style={styles.aboutDevDesc}>
+            SoundSeeder Sync is designed for real-time multi-device synchronized audio playback over local Wi-Fi networks.
+          </Text>
+          <TouchableOpacity
+            style={[styles.githubBtn, { borderColor: theme.accent }]}
+            onPress={handleOpenGithub}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.githubBtnText, { color: theme.accent }]}>
+              View GitHub Profile (@afzalio) →
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </View>
   );
 };
@@ -221,6 +296,32 @@ const getStyles = (theme: any) =>
       borderColor: theme.inputBorder,
       marginTop: 14,
     },
+    swatchGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginTop: 16,
+    },
+    swatchItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(255, 255, 255, 0.05)',
+      borderRadius: 10,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderWidth: 1,
+      borderColor: theme.cardBorder,
+      gap: 8,
+    },
+    swatchCircle: {
+      width: 16,
+      height: 16,
+      borderRadius: 8,
+    },
+    swatchName: {
+      fontSize: 12,
+      color: theme.subText,
+    },
     switchRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -276,28 +377,65 @@ const getStyles = (theme: any) =>
       marginTop: 2,
       opacity: 0.8,
     },
-    devFooter: {
+    aboutDevCard: {
+      borderWidth: 1.5,
+      borderColor: theme.accent + '40',
+    },
+    aboutHeaderRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      gap: 14,
+      marginBottom: 12,
+    },
+    devAvatar: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       justifyContent: 'center',
-      paddingVertical: 12,
-      backgroundColor: theme.statusBar === 'dark-content' ? 'rgba(0, 0, 0, 0.03)' : 'rgba(0, 0, 0, 0.2)',
-      borderTopWidth: 1,
-      borderTopColor: theme.cardBorder,
+      alignItems: 'center',
     },
-    devText: {
-      fontSize: 10,
-      color: theme.subText,
-      opacity: 0.7,
-    },
-    devName: {
-      fontSize: 10,
-      color: theme.text,
+    devAvatarText: {
+      color: '#ffffff',
       fontWeight: 'bold',
+      fontSize: 16,
     },
-    devGithub: {
-      fontSize: 9,
+    aboutHeaderText: {
+      flex: 1,
+    },
+    aboutDevTitle: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: theme.subText,
+      textTransform: 'uppercase',
+      letterSpacing: 1,
+    },
+    devFullName: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.text,
+      marginTop: 2,
+    },
+    devGitUser: {
+      fontSize: 13,
       color: theme.accent,
+      fontWeight: '600',
+    },
+    aboutDevDesc: {
+      fontSize: 12,
+      color: theme.subText,
+      lineHeight: 18,
+      marginBottom: 16,
+      opacity: 0.9,
+    },
+    githubBtn: {
+      borderRadius: 10,
+      borderWidth: 1,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+    },
+    githubBtnText: {
+      fontSize: 13,
       fontWeight: 'bold',
     },
   });

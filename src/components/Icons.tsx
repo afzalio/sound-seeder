@@ -321,58 +321,84 @@ export const ThemeToggleIcon: React.FC<{ isLight: boolean; color?: string; size?
   return (
     <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
       {isLight ? (
-        // Moon shape (for Light mode -> switch to Dark)
-        <View
-          style={{
-            width: size * 0.7,
-            height: size * 0.7,
-            borderRadius: (size * 0.7) / 2,
-            borderWidth: 2,
-            borderColor: color,
-            borderRightColor: 'transparent',
-            borderBottomColor: 'transparent',
-            backgroundColor: 'transparent',
-            transform: [{ rotate: '-45deg' }],
-          }}
-        />
+        // Crescent Moon Icon (shown in Light Mode to switch to Dark)
+        <View style={{ width: size * 0.8, height: size * 0.8, justifyContent: 'center', alignItems: 'center' }}>
+          <View
+            style={{
+              width: size * 0.75,
+              height: size * 0.75,
+              borderRadius: (size * 0.75) / 2,
+              backgroundColor: color,
+              overflow: 'hidden',
+            }}
+          >
+            {/* Cutout to form crescent curve */}
+            <View
+              style={{
+                position: 'absolute',
+                top: -size * 0.12,
+                right: -size * 0.12,
+                width: size * 0.65,
+                height: size * 0.65,
+                borderRadius: (size * 0.65) / 2,
+                backgroundColor: isLight ? '#f5f5f7' : '#0a0a0c', // Matches card background cutout
+              }}
+            />
+          </View>
+        </View>
       ) : (
-        // Sun shape (for Dark mode -> switch to Light)
-        <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+        // Sun Icon (shown in Dark Mode to switch to Light)
+        <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
+          {/* Central sun core */}
           <View
             style={{
-              width: size * 0.5,
-              height: size * 0.5,
-              borderRadius: (size * 0.5) / 2,
-              borderWidth: 2,
-              borderColor: color,
-              backgroundColor: 'transparent',
-              zIndex: 2,
-            }}
-          />
-          <View style={{ position: 'absolute', width: 2, height: size, backgroundColor: color, borderRadius: 1 }} />
-          <View style={{ position: 'absolute', width: size, height: 2, backgroundColor: color, borderRadius: 1 }} />
-          <View
-            style={{
-              position: 'absolute',
-              width: 2,
-              height: size,
+              width: size * 0.42,
+              height: size * 0.42,
+              borderRadius: (size * 0.42) / 2,
               backgroundColor: color,
-              borderRadius: 1,
-              transform: [{ rotate: '45deg' }],
             }}
           />
-          <View
-            style={{
-              position: 'absolute',
-              width: size,
-              height: 2,
-              backgroundColor: color,
-              borderRadius: 1,
-              transform: [{ rotate: '45deg' }],
-            }}
-          />
+          {/* Sun rays (8 directions around perimeter) */}
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+            <View
+              key={angle}
+              style={{
+                position: 'absolute',
+                width: 2,
+                height: size * 0.2,
+                backgroundColor: color,
+                borderRadius: 1,
+                transform: [
+                  { rotate: `${angle}deg` },
+                  { translateY: -size * 0.38 },
+                ],
+              }}
+            />
+          ))}
         </View>
       )}
+    </View>
+  );
+};
+
+export const QrCodeIcon: React.FC<IconProps> = ({ color = '#ffffff', size = 20 }) => {
+  const blockSize = size * 0.42;
+  return (
+    <View style={{ width: size, height: size, justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ width: blockSize, height: blockSize, borderWidth: 2, borderColor: color, borderRadius: 3, justifyContent: 'center', alignItems: 'center' }}>
+          <View style={{ width: blockSize * 0.4, height: blockSize * 0.4, backgroundColor: color, borderRadius: 1 }} />
+        </View>
+        <View style={{ width: blockSize, height: blockSize, borderWidth: 2, borderColor: color, borderRadius: 3, justifyContent: 'center', alignItems: 'center' }}>
+          <View style={{ width: blockSize * 0.4, height: blockSize * 0.4, backgroundColor: color, borderRadius: 1 }} />
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ width: blockSize, height: blockSize, borderWidth: 2, borderColor: color, borderRadius: 3, justifyContent: 'center', alignItems: 'center' }}>
+          <View style={{ width: blockSize * 0.4, height: blockSize * 0.4, backgroundColor: color, borderRadius: 1 }} />
+        </View>
+        <View style={{ width: blockSize, height: blockSize, backgroundColor: color, borderRadius: 3 }} />
+      </View>
     </View>
   );
 };
